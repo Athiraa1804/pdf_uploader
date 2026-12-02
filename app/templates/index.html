@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Q&amp;A Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-left">
+            <button
+                type="button"
+                id="sidebar-toggle"
+                class="icon-btn mobile-only"
+                aria-label="Open chat history"
+                aria-expanded="false"
+                aria-controls="sidebar"
+            >
+                &#9776; Chats
+            </button>
+            <div>
+                <h1 class="brand-title">Document Q&amp;A</h1>
+                <p class="brand-subtitle">Strictly grounded answers with verified PDF page citations</p>
+            </div>
+        </div>
+    </header>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <div class="app-shell">
+        <aside id="sidebar" class="sidebar" aria-label="Chat history">
+            <div class="sidebar-header">
+                <form action="/chats/new" method="post" style="flex: 1;">
+                    <button type="submit" class="btn btn-primary btn-full">+ Start New Chat</button>
+                </form>
+                <button
+                    type="button"
+                    id="sidebar-close"
+                    class="icon-btn mobile-only"
+                    aria-label="Close chat history"
+                >
+                    &times;
+                </button>
+            </div>
+
+            <h2 class="sidebar-section-title">Previous Chats ({{ chats|length if chats else 0 }})</h2>
+
+            {% if chats %}
+            <ul class="chat-list">
+                {% for chat in chats %}
+                <li>
+                    <a
+                        href="/chats/{{ chat.id }}"
+                        class="chat-link {% if active_chat and active_chat.id == chat.id %}active{% endif %}"
+                    >
+                        <span class="chat-link-title">#{{ chat.id }} — {{ chat.title }}</span>
+                        <span class="chat-link-meta">
+                            {{ chat.document_count }} PDF(s) &middot; {{ chat.message_count }} message(s)<br>
+                            {{ chat.created_at }}
+                        </span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="dropzone-hint">No saved chats yet. Upload 2–3 PDFs to start your first chat.</p>
+            {% endif %}
+        </aside>
+
+        <main class="main-workspace">
+            {% if errors %}
+            <div class="alert alert-error" role="alert">
+                <strong>Error:</strong>
+                <ul>
+                    {% for error in errors %}
+                    <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            {% if llm_result and llm_result.error %}
+            <div class="alert alert-error" role="alert">
+                <strong>Could not generate answer:</strong> {{ llm_result.error }}
+            </div>
+            {% endif %}
+
+            {% if not active_chat %}
+            <section class="upload-hero" aria-label="Upload PDFs to start a new chat">
+                <h2>Start a New Document Chat</h2>
+                <p class="upload-subtitle">
+                    Upload 2 to 3 genuine PDF documents simultaneously. Answers are strictly grounded in your uploaded files with page-level citations.
+                </p>
+
+                <form id="upload-form" action="/upload" method="post" enctype="multipart/form-data">
+                    <div id="pdf-dropzone" class="dropzone">
+                        <input
+                            type="file"
+                            id="pdfs"
+                            name="pdfs"
+                            class="dropzone-input"
+                            accept=".pdf"
+                            multiple
+                            required
+                        >
+                        <div class="dropzone-title">Drop 2–3 PDF files here, or click to browse</div>
+                        <div class="dropzone-hint">Hold Ctrl (or Shift) to select multiple PDFs &middot; Max 25 MB total</div>
+                    </div>
+
+                    <ul id="file-preview-list" class="file-preview-list" aria-live="polite"></ul>
+
+                    <div id="file-status" class="file-status is-neutral" aria-live="polite">
+                        Select 2 to 3 PDF files to start a new chat.
+                    </div>
+
+                    <div class="upload-actions">
+                        <button type="submit" id="upload-submit-btn" class="btn btn-primary">
+                            Upload &amp; Start Chat
+                        </button>
+                    </div>
+                </form>
+            </section>
+            {% endif %}
+
+            {% if active_chat %}
+            <section class="chat-header-card" aria-label="Active chat documents">
+                <div class="chat-header-top">
+                    <h2>Chat #{{ active_chat.id }}: {{ active_chat.title }}</h2>
+                    <span class="timestamp-muted">Created {{ active_chat.created_at }}</span>
+                </div>
+                <div class="doc-pills">
+                    {% for doc in chat_documents %}
+                    <span class="doc-pill">
+                        <strong>{{ doc.original_filename }}</strong>
+                        <span>&middot; {{ doc.page_count }} page(s)</span>
+                        <span>&middot; {{ doc.size_kb }} KB</span>
+                    </span>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section id="chat-thread" class="chat-thread-card" aria-label="Conversation history">
+                {% if chat_messages %}
+                    {% for msg in chat_messages %}
+                        {% if msg.role == 'user' %}
+                        <div class="msg-row msg-row-user">
+                            <div class="msg-bubble msg-bubble-user">
+                                <div class="msg-header">
+                                    <span class="status-badge badge-user">You</span>
+                                    <span class="timestamp-muted">{{ msg.created_at }}</span>
+                                </div>
+                                <div class="msg-content">{{ msg.content }}</div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="msg-row msg-row-assistant">
+                            <div class="msg-bubble {% if msg.sufficient_evidence %}msg-bubble-grounded{% else %}msg-bubble-insufficient{% endif %}">
+                                <div class="msg-header">
+                                    {% if msg.sufficient_evidence %}
+                                    <span class="status-badge badge-grounded">Grounded Answer</span>
+                                    {% else %}
+                                    <span class="status-badge badge-insufficient">Insufficient Evidence</span>
+                                    {% endif %}
+                                    {% if msg.model_name %}
+                                    <span class="model-tag">{{ msg.model_name }}</span>
+                                    {% endif %}
+                                    <span class="timestamp-muted">{{ msg.created_at }}</span>
+                                </div>
+
+                                <div class="msg-content">{{ msg.content }}</div>
+
+                                {% if msg.citations %}
+                                <details class="sources-details" {% if loop.last %}open{% endif %}>
+                                    <summary>Verified Sources ({{ msg.citations|length }})</summary>
+                                    <div class="sources-list">
+                                        {% for cite in msg.citations %}
+                                        <div class="source-item">
+                                            <div class="source-meta">
+                                                <strong>File:</strong> {{ cite.filename }}
+                                                <span>|</span>
+                                                <strong>Page:</strong> {{ cite.page_number }}
+                                                <span>|</span>
+                                                <strong>Chunk ID:</strong> {{ cite.chunk_id }}
+                                                {% if cite.similarity_score is not none %}
+                                                <span>|</span>
+                                                <strong>Similarity:</strong> {{ cite.similarity_score }}
+                                                {% endif %}
+                                            </div>
+                                            <div class="source-excerpt">{{ cite.excerpt }}</div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </details>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                {% else %}
+                <div class="empty-thread">
+                    No questions asked in this chat yet. Ask a question below to search these PDFs.
+                </div>
+                {% endif %}
+            </section>
+
+            <section class="composer-card" aria-label="Ask a question">
+                <form id="ask-form" class="composer-form" action="/ask" method="post">
+                    <input type="hidden" name="chat_id" value="{{ active_chat.id }}">
+
+                    <div class="composer-row">
+                        <textarea
+                            id="question"
+                            name="question"
+                            class="composer-textarea"
+                            rows="2"
+                            placeholder="Ask a question about these PDFs (Enter to send, Shift+Enter for newline)..."
+                            required
+                        >{{ question }}</textarea>
+                        <button type="submit" id="ask-submit-btn" class="btn btn-primary">
+                            Ask Question
+                        </button>
+                    </div>
+
+                    <div class="composer-footer">
+                        <details class="search-settings">
+                            <summary>Search Settings</summary>
+                            <div class="settings-grid">
+                                <div>
+                                    <label for="top_k">Top-K:</label>
+                                    <input type="number" id="top_k" name="top_k" min="1" max="10" value="{{ top_k }}">
+                                </div>
+                                <div>
+                                    <label for="min_similarity">Min Similarity Threshold:</label>
+                                    <input type="number" id="min_similarity" name="min_similarity" min="0" max="1" step="0.01" value="{{ min_similarity }}">
+                                </div>
+                            </div>
+                        </details>
+                        <span class="composer-hint">Answers rely strictly on retrieved evidence from this chat's PDFs.</span>
+                    </div>
+                </form>
+            </section>
+            {% endif %}
+
+            {% if retrieval_result %}
+            <details class="dev-panel">
+                <summary>Developer Panel: Retrieval &amp; Evidence Inspection (Last Query)</summary>
+                <div class="dev-panel-body">
+                    <div>
+                        <strong>Query:</strong> {{ retrieval_result.question }}<br>
+                        <span class="timestamp-muted">
+                            Searched {{ retrieval_result.total_chunks_searched }} chunk(s) &middot;
+                            Highest similarity score: {{ retrieval_result.top_score }}
+                        </span>
+                        {% if validation_result %}
+                        <br><span class="timestamp-muted">
+                            <strong>Accepted for LLM:</strong> {{ validation_result.accepted_chunks|length }} chunk(s) &middot;
+                            <strong>Rejected by evidence check:</strong> {{ validation_result.rejected_chunks|length }} chunk(s)
+                        </span>
+                        {% endif %}
+                        {% if retrieval_result.expected_signals %}
+                        <br><span class="timestamp-muted">
+                            <strong>Key terms/identifiers checked:</strong>
+                            {{ retrieval_result.expected_signals | join(', ') }}
+                        </span>
+                        {% endif %}
+                        {% if retrieval_result.signal_warning %}
+                        <p class="warn-text">{{ retrieval_result.signal_warning }}</p>
+                        {% endif %}
+                    </div>
+
+                    {% if validation_result and validation_result.rejected_chunks %}
+                    <details class="dev-subdetails">
+                        <summary>Show Rejected Chunks ({{ validation_result.rejected_chunks|length }})</summary>
+                        {% for rej in validation_result.rejected_chunks %}
+                        <div class="source-item" style="margin-top: 8px;">
+                            <div class="source-meta">
+                                <strong>Chunk ID:</strong> {{ rej.chunk_id }} |
+                                <strong>File:</strong> {{ rej.filename }} |
+                                <strong>Page:</strong> {{ rej.page_number }} |
+                                <strong>Similarity Score:</strong> {{ rej.similarity_score }}
+                            </div>
+                            <div class="signal-warn">
+                                <strong>Rejected because missing:</strong> {{ rej.missing_requirements | join(', ') }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </details>
+                    {% endif %}
+
+                    {% if retrieval_result.results %}
+                    <details class="dev-subdetails">
+                        <summary>Show All Retrieved Passages ({{ retrieval_result.results|length }})</summary>
+                        {% for item in retrieval_result.results %}
+                        <div class="source-item" style="margin-top: 8px;">
+                            <div class="source-meta">
+                                <strong>Rank #{{ loop.index }}</strong> |
+                                <strong>Chunk ID:</strong> {{ item.chunk_id }} |
+                                <strong>File:</strong> {{ item.filename }} |
+                                <strong>Page:</strong> {{ item.page_number }} |
+                                <strong>Similarity Score:</strong> {{ item.similarity_score }}
+                            </div>
+                            <div class="source-excerpt">{{ item.text }}</div>
+                            {% if item.signal_check.expected_signals %}
+                            <div class="{% if item.signal_check.has_all_signals %}signal-ok{% else %}signal-warn{% endif %}">
+                                <strong>Matched terms:</strong>
+                                {{ item.signal_check.matched_signals | join(', ') if item.signal_check.matched_signals else 'None' }}
+                                {% if item.signal_check.missing_signals %}
+                                | <strong>Missing:</strong> {{ item.signal_check.missing_signals | join(', ') }}
+                                {% endif %}
+                                <br>{{ item.signal_check.note }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </details>
+                    {% endif %}
+                </div>
+            </details>
+            {% endif %}
+
+            {% if extraction_summaries %}
+            <details class="dev-panel">
+                <summary>Developer Panel: Extraction &amp; Chunking Summary ({{ total_chunks }} chunks saved)</summary>
+                <div class="dev-panel-body">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Document Filename</th>
+                                <th>Total Pages</th>
+                                <th>Pages With Text</th>
+                                <th>Chunks Generated</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doc in extraction_summaries %}
+                            <tr>
+                                <td>{{ doc.original_filename }}</td>
+                                <td>{{ doc.total_pages }}</td>
+                                <td>{{ doc.pages_with_text }}</td>
+                                <td>{{ doc.chunks_count }}</td>
+                                <td>
+                                    {% if doc.warning %}
+                                    <span class="warn-text">{{ doc.warning }}</span>
+                                    {% else %}
+                                    Extracted &amp; saved to SQLite
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    {% if chunk_previews %}
+                    <details class="dev-subdetails">
+                        <summary>Show Sample Chunk Previews ({{ chunk_previews|length }} of {{ total_chunks }})</summary>
+                        {% for chunk in chunk_previews %}
+                        <div class="source-item" style="margin-top: 8px;">
+                            <div class="source-meta">
+                                <strong>Chunk #{{ chunk.chunk_id }}</strong> |
+                                <strong>File:</strong> {{ chunk.filename }} |
+                                <strong>Page:</strong> {{ chunk.page_number }} |
+                                <strong>Words:</strong> {{ chunk.word_count }}
+                            </div>
+                            <div class="source-excerpt">{{ chunk.preview }}</div>
+                        </div>
+                        {% endfor %}
+                    </details>
+                    {% endif %}
+                </div>
+            </details>
+            {% endif %}
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

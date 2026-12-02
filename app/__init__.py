@@ -1,0 +1,64 @@
+import os
+from flask import Flask, render_template
+from dotenv import load_dotenv
+from app.database import init_db
+
+
+def create_app(test_config: dict | None = None) -> Flask:
+    """Create and configure the Flask application."""
+    # Load environment variables from the .env file into os.environ
+    load_dotenv()
+
+    app = Flask(__name__, instance_relative_config=True)
+
+    # Store configuration values cleanly on the app
+    app.config["DEBUG"] = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+
+    # Required by Flask to sign session cookies (used for navigation convenience)
+    app.config["SECRET_KEY"] = os.getenv(
+        "SECRET_KEY", "dev-local-secret-key-change-in-production"
+    )
+
+    # Dedicated folder for storing validated uploaded PDFs
+    app.config["UPLOAD_FOLDER"] = os.path.abspath(
+        os.path.join(app.root_path, "..", "uploads")
+    )
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+    # SQLite database stored inside Flask's instance directory (or DATABASE_PATH env var)
+    os.makedirs(app.instance_path, exist_ok=True)
+    app.config["DATABASE_PATH"] = os.getenv("DATABASE_PATH") or os.path.join(
+        app.instance_path, "doc_qa.db"
+    )
+
+    # Limit total upload request size to 25 MB
+    app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
+
+    if test_config:
+        app.config.update(test_config)
+
+    # Ensure database schema exists on startup
+    init_db(app.config["DATABASE_PATH"])
+
+    # Import and register routes from the separate routes module
+    from app.routes import main_bp
+    app.register_blueprint(main_bp)
+
+    @app.errorhandler(413)
+    def request_entity_too_large(_error):
+        from app.database import list_chats
+
+        return (
+            render_template(
+                "index.html",
+                errors=["Total upload size exceeds the 25 MB limit."],
+                chats=list_chats(app.config["DATABASE_PATH"]),
+                active_chat=None,
+                chat_documents=[],
+                chat_messages=[],
+                uploaded_files=[],
+            ),
+            413,
+        )
+
+    return app

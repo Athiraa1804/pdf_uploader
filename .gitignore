@@ -1,0 +1,19 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Local database, Flask instance data, and uploaded PDFs
+instance/
+*.db
+*.sqlite
+*.sqlite3
+uploads/

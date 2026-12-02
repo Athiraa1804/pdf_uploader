@@ -1,0 +1,2024 @@
+{
+  "corpus_summaries": [
+    {
+      "original_filename": "Kuroshio_Test_Maintenance_Log_2026.pdf",
+      "total_pages": 2,
+      "pages_with_text": 2,
+      "chunks_count": 2,
+      "warning": null
+    },
+    {
+      "original_filename": "Kuroshio_Test_Energy_Report_Q3_2026.pdf",
+      "total_pages": 3,
+      "pages_with_text": 3,
+      "chunks_count": 3,
+      "warning": null
+    }
+  ],
+  "total_chunks": 5,
+  "dataset_size": 38,
+  "answerable_count": 31,
+  "unanswerable_count": 7,
+  "retrieval_metrics": {
+    "initial_tfidf_ranking": {
+      "recall@1": 0.8172,
+      "precision@1_fixed_k": 0.9032,
+      "precision@1_returned": 0.9032,
+      "recall@3": 0.9247,
+      "precision@3_fixed_k": 0.3656,
+      "precision@3_returned": 0.7043,
+      "recall@5": 0.9247,
+      "precision@5_fixed_k": 0.2194,
+      "precision@5_returned": 0.7043,
+      "recall@10": 0.9247,
+      "precision@10_fixed_k": 0.1097,
+      "precision@10_returned": 0.7043,
+      "mrr": 0.9355
+    },
+    "post_dedup_diversity_pool_k10": {
+      "recall@1": 0.8172,
+      "precision@1_fixed_k": 0.9032,
+      "precision@1_returned": 0.9032,
+      "recall@3": 0.9247,
+      "precision@3_fixed_k": 0.3656,
+      "precision@3_returned": 0.7043,
+      "recall@5": 0.9247,
+      "precision@5_fixed_k": 0.2194,
+      "precision@5_returned": 0.7043,
+      "recall@10": 0.9247,
+      "precision@10_fixed_k": 0.1097,
+      "precision@10_returned": 0.7043,
+      "mrr": 0.9355
+    },
+    "final_selected_top3_before_validation": {
+      "recall@1": 0.8172,
+      "precision@1_fixed_k": 0.9032,
+      "precision@1_returned": 0.9032,
+      "recall@3": 0.9247,
+      "precision@3_fixed_k": 0.3656,
+      "precision@3_returned": 0.7043,
+      "recall@5": 0.9247,
+      "precision@5_fixed_k": 0.2194,
+      "precision@5_returned": 0.7043,
+      "recall@10": 0.9247,
+      "precision@10_fixed_k": 0.1097,
+      "precision@10_returned": 0.7043,
+      "mrr": 0.9355
+    },
+    "unanswerable_exposed_above_threshold": {
+      "initial": 6,
+      "pool": 6,
+      "total_unanswerable": 7
+    }
+  },
+  "validation_end_to_end": {
+    "tp": 30,
+    "tn": 7,
+    "fp": 0,
+    "fn": 1,
+    "fpr": 0.0,
+    "fnr": 0.0323,
+    "accuracy": 0.9737
+  },
+  "validation_adversarial_suite": {
+    "tp": 2,
+    "tn": 12,
+    "fp": 0,
+    "fn": 0,
+    "fpr": 0.0,
+    "fnr": 0.0,
+    "cases": [
+      {
+        "id": "ADV01",
+        "category": "wrong_quarter_pre",
+        "stage": "validate",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV02",
+        "category": "wrong_quarter_competing_chunk_pre",
+        "stage": "validate",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV03",
+        "category": "wrong_quarter_q3_plus_q4_audit_pre",
+        "stage": "validate",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV04",
+        "category": "wrong_equipment_chiller1_only_for_chiller2_pre",
+        "stage": "validate",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV05",
+        "category": "wrong_equipment_chiller3_missing_pre",
+        "stage": "validate",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV06",
+        "category": "wrong_year_2025_pre",
+        "stage": "validate",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV07",
+        "category": "unrelated_doc_maintenance_for_energy_cost_pre",
+        "stage": "validate",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV08",
+        "category": "collective_cross_doc_valid_pre",
+        "stage": "validate",
+        "expected": true,
+        "actual": true,
+        "outcome": "TP"
+      },
+      {
+        "id": "ADV09",
+        "category": "genuine_insufficient_solar_pre",
+        "stage": "validate",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV10",
+        "category": "unsupported_number_post",
+        "stage": "validate_answer",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV11",
+        "category": "swapped_q2_value_for_q3_post",
+        "stage": "validate_answer",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV12",
+        "category": "swapped_chiller1_date_for_chiller2_post",
+        "stage": "validate_answer",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV13",
+        "category": "wrong_year_in_answer_post",
+        "stage": "validate_answer",
+        "expected": false,
+        "actual": false,
+        "outcome": "TN"
+      },
+      {
+        "id": "ADV14",
+        "category": "valid_q3_answer_post",
+        "stage": "validate_answer",
+        "expected": true,
+        "actual": true,
+        "outcome": "TP"
+      }
+    ]
+  },
+  "category_breakdown": {
+    "1_direct_factual": {
+      "total": 4,
+      "val_ok": 3,
+      "full_gt_ok": 3
+    },
+    "2_numerical_unit": {
+      "total": 4,
+      "val_ok": 4,
+      "full_gt_ok": 4
+    },
+    "3_date_equipment": {
+      "total": 4,
+      "val_ok": 4,
+      "full_gt_ok": 4
+    },
+    "4_quarter_specific": {
+      "total": 3,
+      "val_ok": 3,
+      "full_gt_ok": 3
+    },
+    "5_multi_document": {
+      "total": 3,
+      "val_ok": 3,
+      "full_gt_ok": 2
+    },
+    "6_multi_passage": {
+      "total": 3,
+      "val_ok": 3,
+      "full_gt_ok": 0
+    },
+    "7_competing_facts_same_chunk": {
+      "total": 4,
+      "val_ok": 4,
+      "full_gt_ok": 4
+    },
+    "8_unavailable_answer": {
+      "total": 6,
+      "val_ok": 6,
+      "full_gt_ok": 6
+    },
+    "9_synonyms_terminology": {
+      "total": 4,
+      "val_ok": 4,
+      "full_gt_ok": 4
+    },
+    "10_non_top_initial_rank": {
+      "total": 3,
+      "val_ok": 3,
+      "full_gt_ok": 3
+    }
+  },
+  "per_question": [
+    {
+      "id": "Q01",
+      "category": "1_direct_factual",
+      "question": "What building do these documents cover?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        1,
+        3
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [],
+      "pool_ranked_ids": [],
+      "final_top3_pure_ids": [],
+      "validator_expected_checks": [],
+      "validator_is_sufficient": false,
+      "validator_accepted_ids": [],
+      "validator_rejected": [],
+      "validator_reason": "No sufficiently relevant passages were found in the uploaded documents (highest similarity score 0.0829 was below the 0.10 threshold).",
+      "routes_final_top3_ids": [],
+      "validation_outcome": "FN",
+      "all_gt_covered_in_routes_final": false,
+      "all_gt_covered_in_pure_top3": false
+    },
+    {
+      "id": "Q02",
+      "category": "1_direct_factual",
+      "question": "What fault caused Meter MTR-SRV-01 to be replaced?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        2
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          2,
+          0.3671
+        ]
+      ],
+      "pool_ranked_ids": [
+        2
+      ],
+      "final_top3_pure_ids": [
+        2
+      ],
+      "validator_expected_checks": [
+        "Equipment MTR-SRV-01",
+        "Topic (maintenance)",
+        "Topic (metering)",
+        "Confirmed fault/defect"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        2
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        2
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q03",
+      "category": "1_direct_factual",
+      "question": "Which floors are recommended for a lighting retrofit with LED fittings?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        5
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          5,
+          0.1958
+        ]
+      ],
+      "pool_ranked_ids": [
+        5
+      ],
+      "final_top3_pure_ids": [
+        5
+      ],
+      "validator_expected_checks": [],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        5
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        5
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q04",
+      "category": "1_direct_factual",
+      "question": "What did the thermal scan on the Main DB panel find?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        2
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          2,
+          0.323
+        ]
+      ],
+      "pool_ranked_ids": [
+        2
+      ],
+      "final_top3_pure_ids": [
+        2
+      ],
+      "validator_expected_checks": [],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        2
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        2
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q05",
+      "category": "2_numerical_unit",
+      "question": "What was the total energy consumption of the building in Q3 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        3
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.3768
+        ],
+        [
+          4,
+          0.1716
+        ]
+      ],
+      "pool_ranked_ids": [
+        3,
+        4
+      ],
+      "final_top3_pure_ids": [
+        3,
+        4
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2026",
+        "Metric (consumption)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        3,
+        4
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        3,
+        4
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q06",
+      "category": "2_numerical_unit",
+      "question": "What was the building's peak demand in Q3 2026, and at what outdoor temperature did it occur?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        4
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          4,
+          0.3147
+        ],
+        [
+          3,
+          0.1214
+        ]
+      ],
+      "pool_ranked_ids": [
+        4,
+        3
+      ],
+      "final_top3_pure_ids": [
+        4,
+        3
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2026",
+        "Metric (consumption)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        4,
+        3
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        4,
+        3
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q07",
+      "category": "2_numerical_unit",
+      "question": "How much energy and cost were wasted by Chiller 2 running overnight in July 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        5
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          5,
+          0.2019
+        ],
+        [
+          1,
+          0.167
+        ],
+        [
+          3,
+          0.164
+        ]
+      ],
+      "pool_ranked_ids": [
+        5,
+        1,
+        3
+      ],
+      "final_top3_pure_ids": [
+        5,
+        1,
+        3
+      ],
+      "validator_expected_checks": [
+        "Year 2026",
+        "Month July",
+        "Equipment Chiller 2",
+        "Metric (cost)",
+        "Energy-domain context"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        5
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 1,
+          "missing": [
+            "Metric (cost)",
+            "Energy-domain context"
+          ]
+        },
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Equipment Chiller 2"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        5
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q08",
+      "category": "2_numerical_unit",
+      "question": "What is the estimated annual cost saving from introducing an HVAC night setback schedule?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        5
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          5,
+          0.2329
+        ]
+      ],
+      "pool_ranked_ids": [
+        5
+      ],
+      "final_top3_pure_ids": [
+        5
+      ],
+      "validator_expected_checks": [
+        "Metric (cost)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        5
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        5
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q09",
+      "category": "3_date_equipment",
+      "question": "When was Chiller 2 serviced, and what work was performed?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        1
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          1,
+          0.308
+        ]
+      ],
+      "pool_ranked_ids": [
+        1
+      ],
+      "final_top3_pure_ids": [
+        1
+      ],
+      "validator_expected_checks": [
+        "Equipment Chiller 2",
+        "Topic (maintenance)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        1
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        1
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q10",
+      "category": "3_date_equipment",
+      "question": "What maintenance work was performed on AHU-4 and when?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        1
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          1,
+          0.2256
+        ]
+      ],
+      "pool_ranked_ids": [
+        1
+      ],
+      "final_top3_pure_ids": [
+        1
+      ],
+      "validator_expected_checks": [
+        "Equipment AHU-4",
+        "Topic (maintenance)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        1
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        1
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q11",
+      "category": "3_date_equipment",
+      "question": "When was Meter MTR-SRV-01 replaced?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        2
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          2,
+          0.3671
+        ]
+      ],
+      "pool_ranked_ids": [
+        2
+      ],
+      "final_top3_pure_ids": [
+        2
+      ],
+      "validator_expected_checks": [
+        "Equipment MTR-SRV-01",
+        "Topic (maintenance)",
+        "Topic (metering)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        2
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        2
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q12",
+      "category": "3_date_equipment",
+      "question": "When was Chiller 1 serviced, and what work was done?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        1
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          1,
+          0.3124
+        ]
+      ],
+      "pool_ranked_ids": [
+        1
+      ],
+      "final_top3_pure_ids": [
+        1
+      ],
+      "validator_expected_checks": [
+        "Equipment Chiller 1",
+        "Topic (maintenance)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        1
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        1
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q13",
+      "category": "4_quarter_specific",
+      "question": "What was the total energy consumption in Q2 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        3
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.3129
+        ],
+        [
+          4,
+          0.1021
+        ]
+      ],
+      "pool_ranked_ids": [
+        3,
+        4
+      ],
+      "final_top3_pure_ids": [
+        3,
+        4
+      ],
+      "validator_expected_checks": [
+        "Quarter Q2",
+        "Year 2026",
+        "Metric (consumption)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        3
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 4,
+          "missing": [
+            "Quarter Q2"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        3
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q14",
+      "category": "4_quarter_specific",
+      "question": "Which system used the most energy in Q3 2026, and what was its share?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        4
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          4,
+          0.2337
+        ],
+        [
+          3,
+          0.1987
+        ]
+      ],
+      "pool_ranked_ids": [
+        4,
+        3
+      ],
+      "final_top3_pure_ids": [
+        4,
+        3
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2026",
+        "Metric (consumption)",
+        "Metric (share)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        4
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Quarter Q3 paired with Metric (share)"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        4
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q15",
+      "category": "4_quarter_specific",
+      "question": "What was the total energy cost for Q3 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        3
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.3874
+        ]
+      ],
+      "pool_ranked_ids": [
+        3
+      ],
+      "final_top3_pure_ids": [
+        3
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2026",
+        "Metric (cost)",
+        "Energy-domain context"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        3
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        3
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q16",
+      "category": "5_multi_document",
+      "question": "Was any maintenance activity recorded for the system that consumed the most energy?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        4,
+        1
+      ],
+      "multi_passage_necessary": true,
+      "initial_ranked": [
+        [
+          4,
+          0.1709
+        ],
+        [
+          1,
+          0.1306
+        ]
+      ],
+      "pool_ranked_ids": [
+        4,
+        1
+      ],
+      "final_top3_pure_ids": [
+        4,
+        1
+      ],
+      "validator_expected_checks": [
+        "Metric (consumption)",
+        "Topic (maintenance)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        4,
+        1
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        4,
+        1
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q17",
+      "category": "5_multi_document",
+      "question": "When was the meter that showed irregular readings in late August 2026 replaced, and what was faulty?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        2,
+        5
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          2,
+          0.3287
+        ],
+        [
+          5,
+          0.1357
+        ],
+        [
+          1,
+          0.1214
+        ]
+      ],
+      "pool_ranked_ids": [
+        2,
+        5,
+        1
+      ],
+      "final_top3_pure_ids": [
+        2,
+        5,
+        1
+      ],
+      "validator_expected_checks": [
+        "Year 2026",
+        "Month August",
+        "Topic (maintenance)",
+        "Topic (metering)",
+        "Confirmed fault/defect"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        2
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 5,
+          "missing": [
+            "Confirmed fault/defect"
+          ]
+        },
+        {
+          "chunk_id": 1,
+          "missing": [
+            "Topic (metering)"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        2
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": false,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q18",
+      "category": "5_multi_document",
+      "question": "How much energy was wasted by the Chiller 2 issue, and what part was replaced during its August 2026 service?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        1,
+        5
+      ],
+      "multi_passage_necessary": true,
+      "initial_ranked": [
+        [
+          1,
+          0.3091
+        ],
+        [
+          5,
+          0.1553
+        ],
+        [
+          2,
+          0.1039
+        ]
+      ],
+      "pool_ranked_ids": [
+        1,
+        5,
+        2
+      ],
+      "final_top3_pure_ids": [
+        1,
+        5,
+        2
+      ],
+      "validator_expected_checks": [
+        "Year 2026",
+        "Month August",
+        "Equipment Chiller 2",
+        "Topic (maintenance)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        1,
+        5
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 2,
+          "missing": [
+            "Equipment Chiller 2"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        1,
+        5
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q19",
+      "category": "6_multi_passage",
+      "question": "List all equipment mentioned in the maintenance log and the maintenance activities recorded for each.",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        1,
+        2
+      ],
+      "multi_passage_necessary": true,
+      "initial_ranked": [
+        [
+          1,
+          0.2357
+        ]
+      ],
+      "pool_ranked_ids": [
+        1
+      ],
+      "final_top3_pure_ids": [
+        1
+      ],
+      "validator_expected_checks": [
+        "Topic (maintenance)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        1
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        1
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": false,
+      "all_gt_covered_in_pure_top3": false
+    },
+    {
+      "id": "Q20",
+      "category": "6_multi_passage",
+      "question": "What are the lighting energy consumption breakdown and the recommended lighting upgrades in Q3 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        4,
+        5
+      ],
+      "multi_passage_necessary": true,
+      "initial_ranked": [
+        [
+          3,
+          0.247
+        ],
+        [
+          4,
+          0.1787
+        ]
+      ],
+      "pool_ranked_ids": [
+        3,
+        4
+      ],
+      "final_top3_pure_ids": [
+        3,
+        4
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2026",
+        "Metric (consumption)",
+        "Metric (share)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        4
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Quarter Q3 paired with Metric (share)"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        4
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": false,
+      "all_gt_covered_in_pure_top3": false
+    },
+    {
+      "id": "Q21",
+      "category": "6_multi_passage",
+      "question": "Compare the Server Room energy consumption share with any server room metering issues reported in 2026.",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        4,
+        5,
+        2
+      ],
+      "multi_passage_necessary": true,
+      "initial_ranked": [
+        [
+          2,
+          0.1755
+        ],
+        [
+          4,
+          0.1605
+        ],
+        [
+          3,
+          0.1037
+        ]
+      ],
+      "pool_ranked_ids": [
+        2,
+        4,
+        3
+      ],
+      "final_top3_pure_ids": [
+        2,
+        4,
+        3
+      ],
+      "validator_expected_checks": [
+        "Year 2026",
+        "Metric (consumption)",
+        "Metric (share)",
+        "Topic (metering)",
+        "Zone (Server Room)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        2,
+        4
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Zone (Server Room)"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        2,
+        4
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": false,
+      "all_gt_covered_in_pure_top3": false
+    },
+    {
+      "id": "Q22",
+      "category": "7_competing_facts_same_chunk",
+      "question": "What was the energy consumption and cost in August 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        3
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.2703
+        ],
+        [
+          4,
+          0.1264
+        ]
+      ],
+      "pool_ranked_ids": [
+        3,
+        4
+      ],
+      "final_top3_pure_ids": [
+        3,
+        4
+      ],
+      "validator_expected_checks": [
+        "Year 2026",
+        "Month August",
+        "Metric (cost)",
+        "Metric (consumption)",
+        "Energy-domain context"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        3
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 4,
+          "missing": [
+            "Metric (cost)"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        3
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q23",
+      "category": "7_competing_facts_same_chunk",
+      "question": "How much energy did Plug Loads consume in Q3 2026, and what was its share?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        4
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          4,
+          0.2714
+        ],
+        [
+          3,
+          0.1911
+        ]
+      ],
+      "pool_ranked_ids": [
+        4,
+        3
+      ],
+      "final_top3_pure_ids": [
+        4,
+        3
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2026",
+        "Metric (consumption)",
+        "Metric (share)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        4
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Quarter Q3 paired with Metric (share)"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        4
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q24",
+      "category": "7_competing_facts_same_chunk",
+      "question": "What maintenance was done on AHU 4 in 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        1
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          1,
+          0.2019
+        ]
+      ],
+      "pool_ranked_ids": [
+        1
+      ],
+      "final_top3_pure_ids": [
+        1
+      ],
+      "validator_expected_checks": [
+        "Year 2026",
+        "Equipment AHU-4",
+        "Topic (maintenance)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        1
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        1
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q25",
+      "category": "7_competing_facts_same_chunk",
+      "question": "What was the total energy cost for Q2 2026?",
+      "expected_answerable": false,
+      "ground_truth_chunk_ids": [],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.3337
+        ]
+      ],
+      "pool_ranked_ids": [
+        3
+      ],
+      "final_top3_pure_ids": [
+        3
+      ],
+      "validator_expected_checks": [
+        "Quarter Q2",
+        "Year 2026",
+        "Metric (cost)",
+        "Energy-domain context"
+      ],
+      "validator_is_sufficient": false,
+      "validator_accepted_ids": [],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Quarter Q2 paired with Metric (cost)"
+          ]
+        }
+      ],
+      "validator_reason": "Insufficient evidence in the uploaded documents: retrieved passages did not contain verified matching details (Quarter Q2 paired with Metric (cost)). The application refused to generate an answer from mismatched passages.",
+      "routes_final_top3_ids": [],
+      "validation_outcome": "TN",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": null
+    },
+    {
+      "id": "Q26",
+      "category": "8_unavailable_answer",
+      "question": "What was the total energy cost for Q4 2026?",
+      "expected_answerable": false,
+      "ground_truth_chunk_ids": [],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.316
+        ]
+      ],
+      "pool_ranked_ids": [
+        3
+      ],
+      "final_top3_pure_ids": [
+        3
+      ],
+      "validator_expected_checks": [
+        "Quarter Q4",
+        "Year 2026",
+        "Metric (cost)",
+        "Energy-domain context"
+      ],
+      "validator_is_sufficient": false,
+      "validator_accepted_ids": [],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Quarter Q4"
+          ]
+        }
+      ],
+      "validator_reason": "Insufficient evidence in the uploaded documents: retrieved passages did not contain verified matching details (Quarter Q4). The application refused to generate an answer from mismatched passages.",
+      "routes_final_top3_ids": [],
+      "validation_outcome": "TN",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": null
+    },
+    {
+      "id": "Q27",
+      "category": "8_unavailable_answer",
+      "question": "What was the total energy consumption of the building in Q4 2026?",
+      "expected_answerable": false,
+      "ground_truth_chunk_ids": [],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.3078
+        ],
+        [
+          4,
+          0.1353
+        ]
+      ],
+      "pool_ranked_ids": [
+        3,
+        4
+      ],
+      "final_top3_pure_ids": [
+        3,
+        4
+      ],
+      "validator_expected_checks": [
+        "Quarter Q4",
+        "Year 2026",
+        "Metric (consumption)"
+      ],
+      "validator_is_sufficient": false,
+      "validator_accepted_ids": [],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Quarter Q4"
+          ]
+        },
+        {
+          "chunk_id": 4,
+          "missing": [
+            "Quarter Q4"
+          ]
+        }
+      ],
+      "validator_reason": "Insufficient evidence in the uploaded documents: retrieved passages did not contain verified matching details (Quarter Q4). The application refused to generate an answer from mismatched passages.",
+      "routes_final_top3_ids": [],
+      "validation_outcome": "TN",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": null
+    },
+    {
+      "id": "Q28",
+      "category": "8_unavailable_answer",
+      "question": "What is the capacity of the building's solar panels?",
+      "expected_answerable": false,
+      "ground_truth_chunk_ids": [],
+      "multi_passage_necessary": false,
+      "initial_ranked": [],
+      "pool_ranked_ids": [],
+      "final_top3_pure_ids": [],
+      "validator_expected_checks": [],
+      "validator_is_sufficient": false,
+      "validator_accepted_ids": [],
+      "validator_rejected": [],
+      "validator_reason": "No sufficiently relevant passages were found in the uploaded documents (highest similarity score 0.0995 was below the 0.10 threshold).",
+      "routes_final_top3_ids": [],
+      "validation_outcome": "TN",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": null
+    },
+    {
+      "id": "Q29",
+      "category": "8_unavailable_answer",
+      "question": "What maintenance work was performed on Chiller 3?",
+      "expected_answerable": false,
+      "ground_truth_chunk_ids": [],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          1,
+          0.2341
+        ],
+        [
+          5,
+          0.1197
+        ]
+      ],
+      "pool_ranked_ids": [
+        1,
+        5
+      ],
+      "final_top3_pure_ids": [
+        1,
+        5
+      ],
+      "validator_expected_checks": [
+        "Equipment Chiller 3",
+        "Topic (maintenance)"
+      ],
+      "validator_is_sufficient": false,
+      "validator_accepted_ids": [],
+      "validator_rejected": [
+        {
+          "chunk_id": 1,
+          "missing": [
+            "Equipment Chiller 3"
+          ]
+        },
+        {
+          "chunk_id": 5,
+          "missing": [
+            "Equipment Chiller 3"
+          ]
+        }
+      ],
+      "validator_reason": "Insufficient evidence in the uploaded documents: retrieved passages did not contain verified matching details (Equipment Chiller 3). The application refused to generate an answer from mismatched passages.",
+      "routes_final_top3_ids": [],
+      "validation_outcome": "TN",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": null
+    },
+    {
+      "id": "Q30",
+      "category": "8_unavailable_answer",
+      "question": "What was the building's total energy consumption in Q3 2025?",
+      "expected_answerable": false,
+      "ground_truth_chunk_ids": [],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.3417
+        ],
+        [
+          4,
+          0.1181
+        ]
+      ],
+      "pool_ranked_ids": [
+        3,
+        4
+      ],
+      "final_top3_pure_ids": [
+        3,
+        4
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2025",
+        "Metric (consumption)"
+      ],
+      "validator_is_sufficient": false,
+      "validator_accepted_ids": [],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Year 2025"
+          ]
+        },
+        {
+          "chunk_id": 4,
+          "missing": [
+            "Year 2025"
+          ]
+        }
+      ],
+      "validator_reason": "Insufficient evidence in the uploaded documents: retrieved passages did not contain verified matching details (Year 2025). The application refused to generate an answer from mismatched passages.",
+      "routes_final_top3_ids": [],
+      "validation_outcome": "TN",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": null
+    },
+    {
+      "id": "Q31",
+      "category": "8_unavailable_answer",
+      "question": "What was the energy consumption of Chiller 1 in Q3 2026?",
+      "expected_answerable": false,
+      "ground_truth_chunk_ids": [],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.2771
+        ],
+        [
+          1,
+          0.1562
+        ],
+        [
+          4,
+          0.1283
+        ]
+      ],
+      "pool_ranked_ids": [
+        3,
+        1,
+        4
+      ],
+      "final_top3_pure_ids": [
+        3,
+        1,
+        4
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2026",
+        "Equipment Chiller 1",
+        "Metric (consumption)"
+      ],
+      "validator_is_sufficient": false,
+      "validator_accepted_ids": [],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Equipment Chiller 1"
+          ]
+        },
+        {
+          "chunk_id": 1,
+          "missing": [
+            "Quarter Q3",
+            "Metric (consumption)"
+          ]
+        },
+        {
+          "chunk_id": 4,
+          "missing": [
+            "Equipment Chiller 1"
+          ]
+        }
+      ],
+      "validator_reason": "Insufficient evidence in the uploaded documents: retrieved passages did not contain verified matching details (Equipment Chiller 1, Quarter Q3, Metric (consumption)). The application refused to generate an answer from mismatched passages.",
+      "routes_final_top3_ids": [],
+      "validation_outcome": "TN",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": null
+    },
+    {
+      "id": "Q32",
+      "category": "9_synonyms_terminology",
+      "question": "What was the average electricity tariff in Q3 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        3
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.2986
+        ]
+      ],
+      "pool_ranked_ids": [
+        3
+      ],
+      "final_top3_pure_ids": [
+        3
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2026",
+        "Metric (cost)",
+        "Energy-domain context"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        3
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        3
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q33",
+      "category": "9_synonyms_terminology",
+      "question": "What was the peak load in Q3 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        4
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          4,
+          0.1894
+        ],
+        [
+          3,
+          0.1674
+        ]
+      ],
+      "pool_ranked_ids": [
+        4,
+        3
+      ],
+      "final_top3_pure_ids": [
+        4,
+        3
+      ],
+      "validator_expected_checks": [
+        "Quarter Q3",
+        "Year 2026",
+        "Metric (consumption)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        4,
+        3
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        4,
+        3
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q34",
+      "category": "9_synonyms_terminology",
+      "question": "Which equipment-related maintenance activities could potentially affect building energy performance?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        1
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          1,
+          0.1701
+        ],
+        [
+          3,
+          0.1112
+        ]
+      ],
+      "pool_ranked_ids": [
+        1,
+        3
+      ],
+      "final_top3_pure_ids": [
+        1,
+        3
+      ],
+      "validator_expected_checks": [
+        "Topic (maintenance)"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        1
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 3,
+          "missing": [
+            "Topic (maintenance)"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        1
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q35",
+      "category": "9_synonyms_terminology",
+      "question": "What component repairs were carried out on Chiller 2 in August 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        1
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          1,
+          0.2869
+        ],
+        [
+          5,
+          0.1041
+        ]
+      ],
+      "pool_ranked_ids": [
+        1,
+        5
+      ],
+      "final_top3_pure_ids": [
+        1,
+        5
+      ],
+      "validator_expected_checks": [
+        "Year 2026",
+        "Month August",
+        "Equipment Chiller 2"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        1
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 5,
+          "missing": [
+            "Equipment Chiller 2 paired with Month August"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        1
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q36",
+      "category": "10_non_top_initial_rank",
+      "question": "What recommendation is given to stop HVAC equipment from running overnight, and how much could it save?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        5
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          1,
+          0.172
+        ],
+        [
+          5,
+          0.108
+        ]
+      ],
+      "pool_ranked_ids": [
+        1,
+        5
+      ],
+      "final_top3_pure_ids": [
+        1,
+        5
+      ],
+      "validator_expected_checks": [],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        1,
+        5
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        1,
+        5
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q37",
+      "category": "10_non_top_initial_rank",
+      "question": "How many nights in July 2026 did Chiller 2 run while the building was empty?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        5
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          5,
+          0.2235
+        ],
+        [
+          1,
+          0.1947
+        ]
+      ],
+      "pool_ranked_ids": [
+        5,
+        1
+      ],
+      "final_top3_pure_ids": [
+        5,
+        1
+      ],
+      "validator_expected_checks": [
+        "Year 2026",
+        "Month July",
+        "Equipment Chiller 2"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        5,
+        1
+      ],
+      "validator_rejected": [],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        5,
+        1
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    },
+    {
+      "id": "Q38",
+      "category": "10_non_top_initial_rank",
+      "question": "What were the electricity consumption and cost in September 2026?",
+      "expected_answerable": true,
+      "ground_truth_chunk_ids": [
+        3
+      ],
+      "multi_passage_necessary": false,
+      "initial_ranked": [
+        [
+          3,
+          0.2777
+        ],
+        [
+          2,
+          0.1181
+        ]
+      ],
+      "pool_ranked_ids": [
+        3,
+        2
+      ],
+      "final_top3_pure_ids": [
+        3,
+        2
+      ],
+      "validator_expected_checks": [
+        "Year 2026",
+        "Month September",
+        "Metric (cost)",
+        "Metric (consumption)",
+        "Energy-domain context"
+      ],
+      "validator_is_sufficient": true,
+      "validator_accepted_ids": [
+        3
+      ],
+      "validator_rejected": [
+        {
+          "chunk_id": 2,
+          "missing": [
+            "Metric (cost)",
+            "Metric (consumption)",
+            "Energy-domain context"
+          ]
+        }
+      ],
+      "validator_reason": null,
+      "routes_final_top3_ids": [
+        3
+      ],
+      "validation_outcome": "TP",
+      "all_gt_covered_in_routes_final": true,
+      "all_gt_covered_in_pure_top3": true
+    }
+  ]
+}
