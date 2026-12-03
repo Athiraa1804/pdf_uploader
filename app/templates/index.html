@@ -3,304 +3,203 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document Q&amp;A Workspace</title>
+    <title>{% if active_chat %}Chat #{{ active_chat.id }}: {{ active_chat.title }} — DocTrace{% else %}DocTrace — Document Workspace{% endif %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
 </head>
-<body>
-    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+<body class="{% if active_chat %}view-chat{% else %}view-home{% endif %}">
+    <div id="app-shell" class="app-shell">
+        <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
-    <div class="app-shell">
-        <aside id="sidebar" class="sidebar" aria-label="Chat history">
-            <div class="sidebar-brand-row">
-                <div class="brand-group">
-                    <span class="brand-mark" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                            <polyline points="14 2 14 8 20 8"></polyline>
-                            <line x1="9" y1="13" x2="15" y2="13"></line>
-                            <line x1="9" y1="17" x2="13" y2="17"></line>
+        <!-- Left Dark Sidebar -->
+        <aside id="sidebar" class="sidebar" aria-label="Conversations sidebar">
+            <div class="sidebar-header">
+                <a href="/" class="brand-link" title="New Document Workspace">
+                    <span class="brand-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9.5 3A3.5 3.5 0 0 0 6 6.5v.6A2.9 2.9 0 0 0 4 9.8a3 3 0 0 0 1.4 2.5A3.2 3.2 0 0 0 5 14a3.5 3.5 0 0 0 3.5 3.5h1V20a1 1 0 0 0 1 1h.5V3h-1.5Z"></path>
+                            <path d="M14.5 3A3.5 3.5 0 0 1 18 6.5v.6a2.9 2.9 0 0 1 2 2.7 3 3 0 0 1-1.4 2.5A3.2 3.2 0 0 1 19 14a3.5 3.5 0 0 1-3.5 3.5h-1V20a1 1 0 0 1-1 1H13V3h1.5Z"></path>
                         </svg>
                     </span>
-                    <div class="brand-text">
-                        <span class="brand-title">Document Q&amp;A</span>
-                        <span class="brand-subtitle">Grounded PDF Workspace</span>
-                    </div>
-                </div>
-                <button
-                    type="button"
-                    id="sidebar-close"
-                    class="icon-btn mobile-only"
-                    aria-label="Close chat history"
-                >
-                    <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <span class="brand-title">DocTrace</span>
+                </a>
+                <button type="button" id="sidebar-close" class="sidebar-close-btn" aria-label="Close chats sidebar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
                 </button>
             </div>
 
-            <div class="sidebar-action-row">
-                <form action="/chats/new" method="post" class="sidebar-new-form">
-                    <button type="submit" class="btn-new-chat">
-                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                        <span>New Chat</span>
-                    </button>
-                </form>
-            </div>
+            <form action="/chats/new" method="post" class="new-chat-form">
+                <button type="submit" id="new-chat-btn" class="new-chat-btn">
+                    <span aria-hidden="true">+</span>
+                    <span>New Chat</span>
+                </button>
+            </form>
 
-            <div class="sidebar-section-bar">
-                <h2 class="sidebar-section-title">Conversations</h2>
-                <span class="sidebar-count">{{ chats|length if chats else 0 }}</span>
-            </div>
-
-            {% if chats %}
-            <ul class="chat-list">
-                {% for chat in chats %}
-                <li>
-                    <a
-                        href="/chats/{{ chat.id }}"
-                        class="chat-link {% if active_chat and active_chat.id == chat.id %}active{% endif %}"
-                    >
-                        <span class="chat-link-title">#{{ chat.id }} — {{ chat.title }}</span>
-                        <span class="chat-link-meta">
-                            <span>{{ chat.document_count }} PDF(s) &middot; {{ chat.message_count }} msg(s)</span>
-                            <span class="chat-link-date">{{ chat.created_at }}</span>
-                        </span>
-                    </a>
-                </li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <div class="sidebar-empty">
-                <p>No conversations yet</p>
-                <span>Upload 2–3 PDFs to start a grounded document chat.</span>
-            </div>
-            {% endif %}
-
-            <div class="sidebar-footer">
-                <span class="sidebar-footer-dot" aria-hidden="true"></span>
-                <span>Strict per-chat citation isolation</span>
-            </div>
+            <nav class="chat-list" aria-label="Saved conversations">
+                {% if chats %}
+                    {% for chat in chats %}
+                        <a href="/chats/{{ chat.id }}" class="chat-item{% if active_chat and active_chat.id == chat.id %} active{% endif %}"{% if active_chat and active_chat.id == chat.id %} aria-current="page"{% endif %}>
+                            <div class="chat-item-title" title="{{ chat.title }}">{{ chat.title }}</div>
+                            <div class="chat-item-pills">
+                                <span class="sidebar-pill">{{ chat.document_count }} PDFs</span>
+                                <span class="sidebar-pill">{{ chat.message_count }} msg</span>
+                            </div>
+                        </a>
+                    {% endfor %}
+                {% else %}
+                    <div class="chat-list-empty">
+                        <p>No conversations yet.</p>
+                        <span>Upload 2–3 PDFs to begin.</span>
+                    </div>
+                {% endif %}
+            </nav>
         </aside>
 
-        <div class="workspace-pane">
-            <header class="workspace-topbar">
+        <!-- Main Workspace -->
+        <div class="workspace-main">
+            <!-- Top Breadcrumb Bar -->
+            <header class="topbar">
                 <div class="topbar-left">
-                    <button
-                        type="button"
-                        id="sidebar-toggle"
-                        class="icon-btn mobile-only"
-                        aria-label="Open chat history"
-                        aria-expanded="false"
-                        aria-controls="sidebar"
-                    >
-                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="3" y1="6" x2="21" y2="6"></line>
-                            <line x1="3" y1="12" x2="21" y2="12"></line>
-                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                    <button type="button" id="sidebar-toggle" class="chats-toggle-btn" aria-expanded="true" aria-controls="sidebar">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="4" y1="7" x2="20" y2="7"></line>
+                            <line x1="4" y1="12" x2="20" y2="12"></line>
+                            <line x1="4" y1="17" x2="20" y2="17"></line>
                         </svg>
                         <span>Chats</span>
                     </button>
-
+                    <span class="breadcrumb-sep" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </span>
                     {% if active_chat %}
-                    <div class="topbar-chat-meta">
-                        <h1 class="topbar-title">Chat #{{ active_chat.id }}: {{ active_chat.title }}</h1>
-                        <span class="topbar-date">{{ active_chat.created_at }}</span>
-                    </div>
+                        <span class="breadcrumb-current" title="Chat #{{ active_chat.id }}: {{ active_chat.title }}">Chat #{{ active_chat.id }}: {{ active_chat.title }}</span>
                     {% else %}
-                    <div class="topbar-chat-meta">
-                        <h1 class="topbar-title">New Document Workspace</h1>
-                    </div>
+                        <span class="breadcrumb-current">New Document Workspace</span>
                     {% endif %}
                 </div>
 
+                {% if active_chat %}
                 <div class="topbar-right">
-                    {% if active_chat %}
-                    <span class="topbar-pill">
-                        <span>{{ chat_documents|length }} PDF(s) active</span>
-                    </span>
-                    {% else %}
-                    <span class="topbar-pill">
-                        <span>Page-Verified Citations</span>
-                    </span>
-                    {% endif %}
+                    <span class="workspace-doc-count">{{ chat_documents|length }} PDFs indexed</span>
+                    <a href="/" class="topbar-new-link">Upload New PDFs</a>
                 </div>
+                {% endif %}
             </header>
 
-            <main id="workspace-scroll" class="workspace-scroll">
-                <div class="workspace-column">
-                    {% if errors %}
-                    <div class="alert alert-error" role="alert" data-error-banner="true">
-                        <div class="alert-title">Could not complete request</div>
-                        <ul>
-                            {% for error in errors %}
-                            <li>{{ error }}</li>
-                            {% endfor %}
-                        </ul>
+            <!-- Server Error Banner (if any) -->
+            {% if errors %}
+            <div id="error-banner" class="error-banner" role="alert">
+                <div class="error-banner-inner">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <div class="error-banner-list">
+                        {% for err in errors %}
+                            <p>{{ err }}</p>
+                        {% endfor %}
                     </div>
-                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
 
-                    {% if llm_result and llm_result.error %}
-                    <div class="alert alert-error" role="alert" data-error-banner="true">
-                        <div class="alert-title">Could not generate answer</div>
-                        <p class="alert-text">{{ llm_result.error }}</p>
-                    </div>
-                    {% endif %}
-
-                    {% if not active_chat %}
-                    <section class="landing-workspace" aria-label="Upload PDFs to start a new chat">
-                        <div class="landing-intro">
-                            <span class="landing-kicker">Document Intelligence</span>
-                            <h2 class="landing-heading">Ask precise questions across your PDFs</h2>
-                            <p class="landing-desc">
-                                Upload 2 to 3 genuine PDF documents to create an isolated workspace. Answers are synthesized only from verified passages with source filenames and page citations.
-                            </p>
-                        </div>
-
-                        <form id="upload-form" class="upload-surface" action="/upload" method="post" enctype="multipart/form-data">
-                            <div id="pdf-dropzone" class="dropzone">
-                                <input
-                                    type="file"
-                                    id="pdfs"
-                                    name="pdfs"
-                                    class="dropzone-input"
-                                    accept=".pdf"
-                                    multiple
-                                    required
-                                >
-                                <div class="dropzone-icon" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                        <polyline points="17 8 12 3 7 8"></polyline>
-                                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                                    </svg>
-                                </div>
-                                <div class="dropzone-title">Drop 2–3 PDF files here, or click to browse</div>
-                                <div class="dropzone-hint">Requires 2 to 3 unlocked .pdf files &middot; Up to 25 MB total</div>
-                            </div>
-
-                            <ul id="file-preview-list" class="file-preview-list" aria-live="polite"></ul>
-
-                            <div class="upload-status-row">
-                                <div id="file-status" class="file-status is-neutral" aria-live="polite">
-                                    Select 2 to 3 PDF files to start a new chat.
-                                </div>
-                                <button type="submit" id="upload-submit-btn" class="btn-primary upload-submit-btn">
-                                    Upload &amp; Start Chat
-                                </button>
-                            </div>
-
-                            <div id="upload-progress-note" class="upload-progress-note" hidden aria-live="polite">
-                                <span class="upload-progress-bar" aria-hidden="true"></span>
-                                <span>Uploading documents and extracting page chunks&hellip;</span>
-                            </div>
-                        </form>
-
-                        <div class="landing-examples" aria-label="Example questions you can ask after uploading">
-                            <div class="landing-examples-label">Examples of what you can ask after uploading</div>
-                            <div class="landing-examples-grid">
-                                <div class="example-card">
-                                    <span class="example-card-title">Summarize documents</span>
-                                    <span class="example-card-text">“Summarize the key points across all uploaded files.”</span>
-                                </div>
-                                <div class="example-card">
-                                    <span class="example-card-title">Verify dates &amp; figures</span>
-                                    <span class="example-card-text">“List all recorded dates, totals, and units mentioned.”</span>
-                                </div>
-                                <div class="example-card">
-                                    <span class="example-card-title">Cross-check PDFs</span>
-                                    <span class="example-card-text">“Compare details reported across the uploaded documents.”</span>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                    {% endif %}
-
-                    {% if active_chat %}
-                    <section class="doc-strip" aria-label="Documents in this chat">
-                        <span class="doc-strip-label">Sources</span>
-                        <div class="doc-pills">
+            {% if active_chat %}
+            <!-- ACTIVE CHAT WORKSPACE -->
+            <div class="chat-workspace">
+                <!-- Indexed Document Context Bar -->
+                <div class="doc-strip">
+                    <div class="doc-strip-inner">
+                        <span class="doc-strip-label">Sources:</span>
+                        <div class="doc-pill-list">
                             {% for doc in chat_documents %}
-                            <div class="doc-pill">
-                                <svg class="doc-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <div class="doc-pill" title="{{ doc.original_filename }} ({{ doc.page_count }} pages, {{ doc.size_kb }} KB)">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                                     <polyline points="14 2 14 8 20 8"></polyline>
                                 </svg>
-                                <strong class="doc-pill-name">{{ doc.original_filename }}</strong>
-                                <span class="doc-pill-meta">{{ doc.page_count }}p &middot; {{ doc.size_kb }} KB</span>
+                                <span class="doc-pill-name">{{ doc.original_filename }}</span>
+                                <span class="doc-pill-meta">{{ doc.page_count }}p</span>
                             </div>
                             {% endfor %}
                         </div>
-                    </section>
+                    </div>
+                </div>
 
-                    <section id="chat-thread" class="chat-thread" aria-label="Conversation history">
+                <!-- Scrollable Thread -->
+                <main id="chat-thread" class="chat-thread" aria-live="polite">
+                    <div class="chat-thread-inner">
                         {% if chat_messages %}
                             {% for msg in chat_messages %}
                                 {% if msg.role == 'user' %}
-                                <div class="msg-row msg-row-user{% if loop.last %} msg-animate-in{% endif %}">
-                                    <div class="user-bubble">
-                                        <div class="msg-content">{{ msg.content }}</div>
+                                <article class="msg-row msg-row-user">
+                                    <div class="msg-bubble msg-bubble-user">
+                                        <div class="msg-user-text">{{ msg.content }}</div>
                                     </div>
-                                    <span class="msg-time-user">{{ msg.created_at }}</span>
-                                </div>
+                                </article>
                                 {% else %}
-                                <article class="msg-row msg-row-assistant{% if loop.last %} msg-animate-in{% endif %}">
-                                    <div class="assistant-turn {% if msg.sufficient_evidence %}is-grounded{% else %}is-insufficient{% endif %}">
-                                        <div class="assistant-meta-row">
-                                            {% if msg.sufficient_evidence %}
-                                            <span class="status-badge badge-grounded">Grounded Answer</span>
-                                            {% else %}
-                                            <span class="status-badge badge-insufficient">Insufficient Evidence</span>
-                                            {% endif %}
-                                            {% if msg.model_name %}
-                                            <span class="model-tag">{{ msg.model_name }}</span>
-                                            {% endif %}
-                                            <span class="timestamp-muted">{{ msg.created_at }}</span>
-                                        </div>
-
-                                        <div class="msg-content assistant-prose">{{ msg.content }}</div>
-
-                                        <div class="assistant-actions">
-                                            <button
-                                                type="button"
-                                                class="copy-answer-btn"
-                                                aria-label="Copy answer text"
-                                                title="Copy answer"
-                                            >
-                                                <svg class="icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <article class="msg-row msg-row-assistant">
+                                    <div class="assistant-card">
+                                        <div class="assistant-card-header">
+                                            <div class="assistant-identity">
+                                                <span class="assistant-avatar" aria-hidden="true">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"></path>
+                                                    </svg>
+                                                </span>
+                                                <span class="assistant-name">DocTrace</span>
+                                                {% if msg.sufficient_evidence %}
+                                                <span class="evidence-badge evidence-sufficient badge-grounded">Evidence Verified</span>
+                                                {% else %}
+                                                <span class="evidence-badge evidence-insufficient badge-insufficient">Insufficient Evidence</span>
+                                                {% endif %}
+                                            </div>
+                                            <button type="button" class="copy-answer-btn" data-copy-target="answer-{{ msg.id }}" title="Copy answer">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                                                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                                                 </svg>
-                                                <span class="copy-label">Copy Answer</span>
+                                                <span>Copy</span>
                                             </button>
                                         </div>
 
+                                        <div id="answer-{{ msg.id }}" class="answer-body">{{ msg.content }}</div>
+
                                         {% if msg.citations %}
-                                        <details class="sources-details" {% if loop.last %}open{% endif %}>
-                                            <summary class="sources-summary">
-                                                <span class="sources-summary-left">
-                                                    <svg class="icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <details class="citations-details">
+                                            <summary class="citations-summary">
+                                                <span class="citations-summary-left">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                                                         <polyline points="14 2 14 8 20 8"></polyline>
+                                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                                        <line x1="16" y1="17" x2="8" y2="17"></line>
                                                     </svg>
                                                     <span>Verified Sources ({{ msg.citations|length }})</span>
                                                 </span>
-                                                <svg class="sources-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <svg class="citations-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                     <polyline points="6 9 12 15 18 9"></polyline>
                                                 </svg>
                                             </summary>
-                                            <div class="sources-list">
+                                            <div class="citations-list">
                                                 {% for cite in msg.citations %}
-                                                <div class="source-item">
-                                                    <div class="source-meta">
-                                                        <span class="source-file-badge">{{ cite.filename }}</span>
-                                                        <span class="source-page-badge"><strong>Page:</strong> {{ cite.page_number }}</span>
-                                                        <span class="source-tech-meta">Chunk {{ cite.chunk_id }}{% if cite.similarity_score is not none %} &middot; Match score {{ cite.similarity_score }}{% endif %}</span>
+                                                <div class="citation-card">
+                                                    <div class="citation-meta">
+                                                        <span class="citation-file">{{ cite.filename }}</span>
+                                                        <span class="citation-page"><strong>Page:</strong> {{ cite.page_number }}</span>
+                                                        {% if cite.similarity_score is not none and cite.similarity_score is defined %}
+                                                        <span class="citation-score">Score: {{ "%.3f"|format(cite.similarity_score) }}</span>
+                                                        {% endif %}
                                                     </div>
-                                                    <blockquote class="source-excerpt">{{ cite.excerpt }}</blockquote>
+                                                    <blockquote class="citation-excerpt">{{ cite.excerpt }}</blockquote>
                                                 </div>
                                                 {% endfor %}
                                             </div>
@@ -311,223 +210,115 @@
                                 {% endif %}
                             {% endfor %}
                         {% else %}
-                        <div class="empty-thread" id="empty-thread">
-                            <div class="empty-thread-badge" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                                </svg>
+                            <div class="chat-empty-state">
+                                <h2>Ask anything about your {{ chat_documents|length }} uploaded PDFs</h2>
+                                <p>Every answer is grounded strictly in retrieved passages with page-level citations.</p>
+                                <div class="starter-grid chat-starter-grid">
+                                    <button type="button" class="starter-card starter-card-featured suggestion-chip" data-prompt="Summarize the key points across all uploaded documents.">
+                                        <span class="starter-sparkle" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"></path>
+                                                <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"></path>
+                                            </svg>
+                                        </span>
+                                        <span class="starter-title">Summarize documents</span>
+                                        <span class="starter-desc">Summarize the key points across your files.</span>
+                                    </button>
+                                    <button type="button" class="starter-card suggestion-chip" data-prompt="List all recorded dates, metrics, and numerical figures with page references.">
+                                        <span class="starter-title">Verify dates &amp; figures</span>
+                                        <span class="starter-desc">List all recorded dates and metrics.</span>
+                                    </button>
+                                    <button type="button" class="starter-card suggestion-chip" data-prompt="Compare details and highlight key differences across the uploaded PDFs.">
+                                        <span class="starter-title">Cross-check PDFs</span>
+                                        <span class="starter-desc">Compare details across documents.</span>
+                                    </button>
+                                </div>
                             </div>
-                            <h2 class="empty-thread-title">Your PDFs are indexed and ready</h2>
-                            <p class="empty-thread-desc">
-                                Ask your first question below to search these {{ chat_documents|length }} document(s). Every response is grounded strictly in retrieved passages.
-                            </p>
-                            <div class="suggestion-chips" aria-label="Suggested prompts">
-                                <button type="button" class="suggestion-chip" data-prompt="Summarize the main points across the uploaded documents.">
-                                    Summarize key findings
-                                </button>
-                                <button type="button" class="suggestion-chip" data-prompt="List all important dates, events, and recorded actions.">
-                                    Find key dates &amp; events
-                                </button>
-                                <button type="button" class="suggestion-chip" data-prompt="What numerical totals, costs, or measurements are reported?">
-                                    Extract totals &amp; figures
-                                </button>
-                                <button type="button" class="suggestion-chip" data-prompt="Which systems or items are documented, and what details are recorded for each?">
-                                    Compare documented items
-                                </button>
-                            </div>
-                        </div>
                         {% endif %}
 
-                        <div id="typing-indicator" class="typing-indicator-row" hidden aria-live="polite">
-                            <div class="typing-bubble">
-                                <span class="typing-dots" aria-hidden="true">
-                                    <span></span><span></span><span></span>
-                                </span>
-                                <span class="typing-text">Searching passages and verifying evidence&hellip;</span>
+                        <!-- Typing Indicator (Must NOT use class msg-row) -->
+                        <div id="typing-indicator" class="typing-indicator" hidden>
+                            <div class="typing-card">
+                                <span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                                <span>Retrieving evidence and verifying citations...</span>
                             </div>
                         </div>
-                    </section>
-                    {% endif %}
 
-                    {% if retrieval_result or extraction_summaries %}
-                    <section class="dev-panels-stack" aria-label="Inspection panels">
-                        {% if retrieval_result %}
-                        <details class="dev-panel">
-                            <summary>Retrieval &amp; Evidence Inspection (Last Query)</summary>
-                            <div class="dev-panel-body">
-                                <div>
-                                    <strong>Query:</strong> {{ retrieval_result.question }}<br>
-                                    <span class="timestamp-muted">
-                                        Searched {{ retrieval_result.total_chunks_searched }} chunk(s) &middot;
-                                        Highest similarity score: {{ retrieval_result.top_score }}
-                                    </span>
-                                    {% if validation_result %}
-                                    <br><span class="timestamp-muted">
-                                        <strong>Accepted for LLM:</strong> {{ validation_result.accepted_chunks|length }} chunk(s) &middot;
-                                        <strong>Rejected by evidence check:</strong> {{ validation_result.rejected_chunks|length }} chunk(s)
-                                    </span>
-                                    {% endif %}
-                                    {% if retrieval_result.expected_signals %}
-                                    <br><span class="timestamp-muted">
-                                        <strong>Key terms/identifiers checked:</strong>
-                                        {{ retrieval_result.expected_signals | join(', ') }}
-                                    </span>
-                                    {% endif %}
-                                    {% if retrieval_result.signal_warning %}
-                                    <p class="warn-text">{{ retrieval_result.signal_warning }}</p>
+                        <!-- Developer Diagnostics Panels (Collapsed by default) -->
+                        {% if extraction_summaries or retrieval_result or validation_result or llm_result or chunk_previews %}
+                        <section class="dev-panels-wrap" aria-label="Developer diagnostics">
+                            {% if retrieval_result %}
+                            <details class="dev-panel">
+                                <summary>Retrieval Diagnostics (Top {{ top_k }}, Min Similarity {{ min_similarity }})</summary>
+                                <div class="dev-panel-body">
+                                    <p class="dev-stat">Total Chunks Searched: <strong>{{ retrieval_result.total_chunks_searched if retrieval_result.total_chunks_searched is defined else total_chunks }}</strong> · Matches Returned: <strong>{{ retrieval_result.results|length if retrieval_result.results is defined else 0 }}</strong></p>
+                                    {% if retrieval_result.results %}
+                                    <ul class="dev-list">
+                                        {% for chunk in retrieval_result.results %}
+                                        <li>
+                                            <strong>{{ chunk.filename }}</strong> (Page {{ chunk.page_number }}, Score {{ "%.4f"|format(chunk.similarity_score) }}) — {{ chunk.text[:180] }}...
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
                                     {% endif %}
                                 </div>
+                            </details>
+                            {% endif %}
 
-                                {% if validation_result and validation_result.rejected_chunks %}
-                                <details class="dev-subdetails">
-                                    <summary>Show Rejected Chunks ({{ validation_result.rejected_chunks|length }})</summary>
-                                    {% for rej in validation_result.rejected_chunks %}
-                                    <div class="dev-chunk-item">
-                                        <div class="source-meta">
-                                            <span><strong>Chunk ID:</strong> {{ rej.chunk_id }}</span>
-                                            <span><strong>File:</strong> {{ rej.filename }}</span>
-                                            <span><strong>Page:</strong> {{ rej.page_number }}</span>
-                                            <span><strong>Similarity Score:</strong> {{ rej.similarity_score }}</span>
-                                        </div>
-                                        <div class="signal-warn">
-                                            <strong>Rejected because missing:</strong> {{ rej.missing_requirements | join(', ') }}
-                                        </div>
-                                    </div>
-                                    {% endfor %}
-                                </details>
-                                {% endif %}
+                            {% if validation_result %}
+                            <details class="dev-panel">
+                                <summary>Evidence Validation Details ({{ validation_result.status if validation_result.status is defined else 'checked' }})</summary>
+                                <div class="dev-panel-body">
+                                    <pre class="dev-pre">{{ validation_result }}</pre>
+                                </div>
+                            </details>
+                            {% endif %}
 
-                                {% if retrieval_result.results %}
-                                <details class="dev-subdetails">
-                                    <summary>Show All Retrieved Passages ({{ retrieval_result.results|length }})</summary>
-                                    {% for item in retrieval_result.results %}
-                                    <div class="dev-chunk-item">
-                                        <div class="source-meta">
-                                            <span><strong>Rank #{{ loop.index }}</strong></span>
-                                            <span><strong>Chunk ID:</strong> {{ item.chunk_id }}</span>
-                                            <span><strong>File:</strong> {{ item.filename }}</span>
-                                            <span><strong>Page:</strong> {{ item.page_number }}</span>
-                                            <span><strong>Similarity Score:</strong> {{ item.similarity_score }}</span>
-                                        </div>
-                                        <div class="source-excerpt">{{ item.text }}</div>
-                                        {% if item.signal_check.expected_signals %}
-                                        <div class="{% if item.signal_check.has_all_signals %}signal-ok{% else %}signal-warn{% endif %}">
-                                            <strong>Matched terms:</strong>
-                                            {{ item.signal_check.matched_signals | join(', ') if item.signal_check.matched_signals else 'None' }}
-                                            {% if item.signal_check.missing_signals %}
-                                            | <strong>Missing:</strong> {{ item.signal_check.missing_signals | join(', ') }}
-                                            {% endif %}
-                                            <br>{{ item.signal_check.note }}
-                                        </div>
-                                        {% endif %}
-                                    </div>
-                                    {% endfor %}
-                                </details>
-                                {% endif %}
-                            </div>
-                        </details>
-                        {% endif %}
-
-                        {% if extraction_summaries %}
-                        <details class="dev-panel">
-                            <summary>Extraction &amp; Chunking Summary ({{ total_chunks }} chunks saved)</summary>
-                            <div class="dev-panel-body">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>Document Filename</th>
-                                            <th>Total Pages</th>
-                                            <th>Pages With Text</th>
-                                            <th>Chunks Generated</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for doc in extraction_summaries %}
-                                        <tr>
-                                            <td>{{ doc.original_filename }}</td>
-                                            <td>{{ doc.total_pages }}</td>
-                                            <td>{{ doc.pages_with_text }}</td>
-                                            <td>{{ doc.chunks_count }}</td>
-                                            <td>
-                                                {% if doc.warning %}
-                                                <span class="warn-text">{{ doc.warning }}</span>
-                                                {% else %}
-                                                Extracted &amp; saved to SQLite
-                                                {% endif %}
-                                            </td>
-                                        </tr>
+                            {% if extraction_summaries %}
+                            <details class="dev-panel">
+                                <summary>PDF Extraction &amp; Chunking Summary ({{ extraction_summaries|length }} files)</summary>
+                                <div class="dev-panel-body">
+                                    <ul class="dev-list">
+                                        {% for item in extraction_summaries %}
+                                        <li><strong>{{ item.original_filename }}</strong>: {{ item.total_pages }} pages, {{ item.chunks_count }} chunks{% if item.warning %} — {{ item.warning }}{% endif %}</li>
                                         {% endfor %}
-                                    </tbody>
-                                </table>
-
-                                {% if chunk_previews %}
-                                <details class="dev-subdetails">
-                                    <summary>Show Sample Chunk Previews ({{ chunk_previews|length }} of {{ total_chunks }})</summary>
-                                    {% for chunk in chunk_previews %}
-                                    <div class="dev-chunk-item">
-                                        <div class="source-meta">
-                                            <span><strong>Chunk #{{ chunk.chunk_id }}</strong></span>
-                                            <span><strong>File:</strong> {{ chunk.filename }}</span>
-                                            <span><strong>Page:</strong> {{ chunk.page_number }}</span>
-                                            <span><strong>Words:</strong> {{ chunk.word_count }}</span>
-                                        </div>
-                                        <div class="source-excerpt">{{ chunk.preview }}</div>
-                                    </div>
-                                    {% endfor %}
-                                </details>
-                                {% endif %}
-                            </div>
-                        </details>
+                                    </ul>
+                                </div>
+                            </details>
+                            {% endif %}
+                        </section>
                         {% endif %}
-                    </section>
-                    {% endif %}
-                </div>
-            </main>
+                    </div>
+                </main>
 
-            {% if active_chat %}
-            <footer class="composer-dock">
-                <div class="workspace-column">
-                    <form id="ask-form" class="composer-form" action="/ask" method="post">
+                <!-- Docked Composer -->
+                <div class="composer-dock">
+                    <form id="ask-form" action="/ask" method="post" class="composer-form">
                         <input type="hidden" name="chat_id" value="{{ active_chat.id }}">
 
+                        <!-- Search Settings Popover -->
                         <div id="search-settings-panel" class="settings-popover" hidden>
                             <div class="settings-popover-header">
-                                <strong>Retrieval Parameters</strong>
-                                <span class="timestamp-muted">Scoped strictly to this chat</span>
+                                <span>Search Parameters</span>
                             </div>
                             <div class="settings-grid">
-                                <div class="setting-field">
-                                    <label for="top_k">Top-K Passages</label>
+                                <label class="setting-field" for="top_k">
+                                    <span>Top K Chunks</span>
                                     <input type="number" id="top_k" name="top_k" min="1" max="10" value="{{ top_k }}">
-                                </div>
-                                <div class="setting-field">
-                                    <label for="min_similarity">Min Similarity</label>
+                                </label>
+                                <label class="setting-field" for="min_similarity">
+                                    <span>Min Similarity</span>
                                     <input type="number" id="min_similarity" name="min_similarity" min="0" max="1" step="0.01" value="{{ min_similarity }}">
-                                </div>
+                                </label>
                             </div>
                         </div>
 
                         <div class="composer-box">
-                            <textarea
-                                id="question"
-                                name="question"
-                                class="composer-textarea"
-                                rows="1"
-                                placeholder="Ask a question about these PDFs..."
-                                required
-                            >{{ question }}</textarea>
-
+                            <textarea id="question" name="question" rows="1" placeholder="Ask a question across your uploaded PDFs..." required>{{ question }}</textarea>
                             <div class="composer-toolbar">
                                 <div class="composer-toolbar-left">
-                                    <button
-                                        type="button"
-                                        id="settings-toggle-btn"
-                                        class="composer-tool-btn"
-                                        aria-expanded="false"
-                                        aria-controls="search-settings-panel"
-                                    >
-                                        <svg class="icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <button type="button" id="settings-toggle-btn" class="settings-toggle-btn" aria-expanded="false" aria-controls="search-settings-panel">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <line x1="4" y1="21" x2="4" y2="14"></line>
                                             <line x1="4" y1="10" x2="4" y2="3"></line>
                                             <line x1="12" y1="21" x2="12" y2="12"></line>
@@ -540,27 +331,116 @@
                                         </svg>
                                         <span>Search Settings</span>
                                     </button>
-                                    <span class="composer-hint">Enter to send &middot; Shift+Enter for newline</span>
+                                    <span class="composer-hint">Enter to send · Shift+Enter for new line</span>
                                 </div>
-
-                                <button type="submit" id="ask-submit-btn" class="btn-send">
-                                    <span>Ask Question</span>
-                                    <svg class="icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <line x1="22" y1="2" x2="11" y2="13"></line>
-                                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                <button type="submit" id="ask-submit-btn" class="ask-submit-btn">
+                                    <span>Ask</span>
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                        <polyline points="12 5 19 12 12 19"></polyline>
                                     </svg>
                                 </button>
                             </div>
                         </div>
                     </form>
                 </div>
-            </footer>
+            </div>
+
+            {% else %}
+            <!-- HOME / NEW WORKSPACE UPLOAD VIEW (MATCHING REFERENCE DESIGN) -->
+            <main class="home-workspace">
+                <div class="home-center">
+                    <div class="home-hero">
+                        <h1>Ask questions across your PDFs</h1>
+                        <p>Upload 2 to 3 PDFs (up to 25 MB) to start a workspace.</p>
+                    </div>
+
+                    <form id="upload-form" action="/upload" method="post" enctype="multipart/form-data" class="upload-card">
+                        <input type="file" id="pdfs" name="pdfs" accept=".pdf" multiple required class="sr-only">
+                        <input type="file" id="pdfs-append" accept=".pdf" multiple class="sr-only" tabindex="-1" aria-hidden="true">
+
+                        <label id="drop-zone" for="pdfs" class="drop-zone" tabindex="0">
+                            <span class="drop-zone-icon" aria-hidden="true">
+                                <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
+                                    <path d="M10 6.5C10 5.12 11.12 4 12.5 4H22.5L30 11.5V31.5C30 32.88 28.88 34 27.5 34H12.5C11.12 34 10 32.88 10 31.5V6.5Z" stroke="#6474F1" stroke-width="2" stroke-linejoin="round"/>
+                                    <path d="M22 4.5V11.5H29.5" stroke="#6474F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <line x1="14.5" y1="15.5" x2="21.5" y2="15.5" stroke="#6474F1" stroke-width="1.8" stroke-linecap="round"/>
+                                    <line x1="14.5" y1="20" x2="19.5" y2="20" stroke="#6474F1" stroke-width="1.8" stroke-linecap="round"/>
+                                    <line x1="14.5" y1="24.5" x2="18.5" y2="24.5" stroke="#6474F1" stroke-width="1.8" stroke-linecap="round"/>
+                                    <circle cx="29" cy="27.5" r="7" fill="#F4F6FF" stroke="#7C5CFC" stroke-width="1.8"/>
+                                    <path d="M29 30.8V24.5M29 24.5L26.5 27M29 24.5L31.5 27" stroke="#7C5CFC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </span>
+                            <span class="drop-zone-title">Drop 2-3 PDF files, or click to browse</span>
+                        </label>
+
+                        <!-- 3-Slot File Preview Row -->
+                        <div id="file-preview-list" class="file-slots-grid" aria-live="polite">
+                            <button type="button" class="file-slot-empty" data-slot-action="pick">
+                                <span>+ Add PDF #1 (Required)</span>
+                            </button>
+                            <button type="button" class="file-slot-empty" data-slot-action="pick">
+                                <span>+ Add PDF #2 (Required)</span>
+                            </button>
+                            <button type="button" class="file-slot-empty" data-slot-action="pick">
+                                <span>+ Add PDF #3 (Optional)</span>
+                            </button>
+                        </div>
+
+                        <!-- Upload Card Footer -->
+                        <div class="upload-footer">
+                            <div class="upload-meter">
+                                <svg class="gauge-icon" width="24" height="18" viewBox="0 0 28 20" fill="none" aria-hidden="true">
+                                    <path d="M4 17A10 10 0 0 1 8.2 8.8" stroke="#EF4444" stroke-width="3.2" stroke-linecap="round"/>
+                                    <path d="M9.6 7.9A10 10 0 0 1 18.4 7.9" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round"/>
+                                    <path d="M19.8 8.8A10 10 0 0 1 24 17" stroke="#22C55E" stroke-width="3.2" stroke-linecap="round"/>
+                                    <path d="M14 16.5L19.5 11" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/>
+                                    <circle cx="14" cy="16.5" r="2" fill="#334155"/>
+                                </svg>
+                                <span id="upload-size-used" class="upload-size-text">0.0 MB used</span>
+                                <span class="upload-dot" aria-hidden="true">•</span>
+                                <span id="file-status" class="status-pill status-neutral">Select 2–3 PDFs</span>
+                            </div>
+
+                            <button type="submit" id="upload-submit-btn" class="start-chat-btn">
+                                <span>Start Chat</span>
+                                <span aria-hidden="true">→</span>
+                            </button>
+                        </div>
+
+                        <p id="upload-progress-note" class="upload-progress-note" hidden>Uploading and indexing your PDFs. Please wait...</p>
+                    </form>
+
+                    <!-- Starter Prompts -->
+                    <section class="starter-section" aria-label="Starter prompts">
+                        <h2 class="starter-heading">STARTER PROMPTS</h2>
+                        <div class="starter-grid">
+                            <button type="button" class="starter-card starter-card-featured home-starter-card" data-prompt="Summarize the key points across all uploaded documents.">
+                                <span class="starter-sparkle" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"></path>
+                                        <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"></path>
+                                    </svg>
+                                </span>
+                                <span class="starter-title">Summarize documents</span>
+                                <span class="starter-desc">Summarize the key points across your files.</span>
+                            </button>
+                            <button type="button" class="starter-card home-starter-card" data-prompt="List all recorded dates, metrics, and numerical figures with page references.">
+                                <span class="starter-title">Verify dates &amp; figures</span>
+                                <span class="starter-desc">List all recorded dates and metrics.</span>
+                            </button>
+                            <button type="button" class="starter-card home-starter-card" data-prompt="Compare details and highlight key differences across the uploaded PDFs.">
+                                <span class="starter-title">Cross-check PDFs</span>
+                                <span class="starter-desc">Compare details across documents.</span>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </main>
             {% endif %}
         </div>
     </div>
 
     <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-
-    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </body>
 </html>
