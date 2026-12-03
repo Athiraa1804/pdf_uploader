@@ -8,7 +8,7 @@ To reduce unsupported claims, DocTrace separates **lexical TF-IDF retrieval** fr
 
 ## Live Demo
 
-- **Production URL (Render):** `https://pdf-uploader-05r1.onrender.com/` *(placeholder — replace manually with your deployed Render URL)*
+**Production URL (Render):** https://pdf-uploader-05r1.onrender.com/
 
 ---
 
