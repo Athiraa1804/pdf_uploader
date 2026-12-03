@@ -128,29 +128,34 @@ def validate_pdf_file(file_storage) -> tuple[bool, str | None, bytes | None, int
     return True, None, file_bytes, page_count
 
 
-def save_validated_pdfs(files: list, upload_folder: str) -> tuple[list[dict], list[str]]:
-    """Validate a batch of 2-3 uploaded PDFs and save them with unique filenames.
+def save_validated_pdfs_with_bytes(
+    files: list,
+    upload_folder: str,
+) -> tuple[list[dict], dict[str, bytes], list[str]]:
+    """Validate 2-3 uploaded PDFs, save locally, and return transient PDF bytes.
 
     All files in the batch are validated before any file is written to disk.
     Original filenames are preserved separately from the generated stored filenames.
+    Raw PDF bytes are returned only transiently in memory and are never written
+    to manifest.json or metadata records.
 
     Returns:
-        (saved_files_metadata, error_messages)
+        (saved_files_metadata, pdf_bytes_by_stored_filename, error_messages)
     """
     # Filter out empty file inputs when no file was chosen
     selected_files = [f for f in files if f and f.filename and f.filename.strip()]
 
     if not selected_files:
-        return [], [f"Please select between {MIN_PDF_COUNT} and {MAX_PDF_COUNT} PDF files to upload."]
+        return [], {}, [f"Please select between {MIN_PDF_COUNT} and {MAX_PDF_COUNT} PDF files to upload."]
 
     if len(selected_files) < MIN_PDF_COUNT:
-        return [], [
+        return [], {}, [
             f"Please upload at least {MIN_PDF_COUNT} PDF files simultaneously "
             f"(you selected {len(selected_files)})."
         ]
 
     if len(selected_files) > MAX_PDF_COUNT:
-        return [], [
+        return [], {}, [
             f"You can upload a maximum of {MAX_PDF_COUNT} PDF files at once "
             f"(you selected {len(selected_files)})."
         ]
@@ -168,11 +173,12 @@ def save_validated_pdfs(files: list, upload_folder: str) -> tuple[list[dict], li
 
     # Reject the whole batch if any single file failed validation
     if errors:
-        return [], errors
+        return [], {}, errors
 
     os.makedirs(upload_folder, exist_ok=True)
     manifest = load_upload_manifest(upload_folder)
     saved_records: list[dict] = []
+    pdf_bytes_by_stored_name: dict[str, bytes] = {}
 
     for original_name, file_bytes, page_count in validated_items:
         # Generate a random UUID filename on disk to prevent collisions or path issues
@@ -190,9 +196,48 @@ def save_validated_pdfs(files: list, upload_folder: str) -> tuple[list[dict], li
         }
         saved_records.append(record)
         manifest[stored_filename] = record
+        pdf_bytes_by_stored_name[stored_filename] = file_bytes
 
     save_upload_manifest(upload_folder, manifest)
-    return saved_records, []
+    return saved_records, pdf_bytes_by_stored_name, []
+
+
+def save_validated_pdfs(files: list, upload_folder: str) -> tuple[list[dict], list[str]]:
+    """Validate a batch of 2-3 uploaded PDFs and save them with unique filenames.
+
+    All files in the batch are validated before any file is written to disk.
+    Original filenames are preserved separately from the generated stored filenames.
+
+    Returns:
+        (saved_files_metadata, error_messages)
+    """
+    saved_records, _pdf_bytes_map, errors = save_validated_pdfs_with_bytes(
+        files, upload_folder
+    )
+    return saved_records, errors
+
+
+def _extract_pages_from_doc(doc) -> list[dict]:
+    """Extract 1-based page text entries from an open PyMuPDF document."""
+    pages: list[dict] = []
+    for page_index, page in enumerate(doc):
+        raw_text = page.get_text("text") or ""
+        pages.append(
+            {
+                "page_number": page_index + 1,
+                "text": raw_text,
+            }
+        )
+    return pages
+
+
+def extract_pages_from_bytes(pdf_bytes: bytes) -> list[dict]:
+    """Extract text page by page from in-memory PDF bytes using PyMuPDF.
+
+    Page numbers always start at 1 (matching human-readable PDF page numbers).
+    """
+    with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
+        return _extract_pages_from_doc(doc)
 
 
 def extract_pages_from_pdf(pdf_path: str) -> list[dict]:
@@ -200,19 +245,8 @@ def extract_pages_from_pdf(pdf_path: str) -> list[dict]:
 
     Page numbers always start at 1 (matching human-readable PDF page numbers).
     """
-    pages: list[dict] = []
-
     with pymupdf.open(pdf_path) as doc:
-        for page_index, page in enumerate(doc):
-            raw_text = page.get_text("text") or ""
-            pages.append(
-                {
-                    "page_number": page_index + 1,
-                    "text": raw_text,
-                }
-            )
-
-    return pages
+        return _extract_pages_from_doc(doc)
 
 
 def chunk_page_text(
@@ -277,16 +311,12 @@ def chunk_page_text(
     return chunks
 
 
-def process_pdf_into_chunks(
-    pdf_path: str,
+def _chunk_pages(
+    pages: list[dict],
     original_filename: str,
     start_chunk_id: int = 1,
 ) -> tuple[dict, list[dict]]:
-    """Extract text page by page from one PDF and build metadata-rich chunks.
-
-    Each page is chunked independently so content from different pages is never mixed.
-    """
-    pages = extract_pages_from_pdf(pdf_path)
+    """Build document summary and metadata-rich chunks from extracted page dicts."""
     chunks: list[dict] = []
     pages_with_text = 0
     next_chunk_id = start_chunk_id
@@ -328,11 +358,41 @@ def process_pdf_into_chunks(
     return summary, chunks
 
 
+def process_pdf_bytes_into_chunks(
+    pdf_bytes: bytes,
+    original_filename: str,
+    start_chunk_id: int = 1,
+) -> tuple[dict, list[dict]]:
+    """Extract text page by page from PDF bytes and build metadata-rich chunks.
+
+    Each page is chunked independently so content from different pages is never mixed.
+    """
+    pages = extract_pages_from_bytes(pdf_bytes)
+    return _chunk_pages(pages, original_filename, start_chunk_id=start_chunk_id)
+
+
+def process_pdf_into_chunks(
+    pdf_path: str,
+    original_filename: str,
+    start_chunk_id: int = 1,
+) -> tuple[dict, list[dict]]:
+    """Extract text page by page from one PDF and build metadata-rich chunks.
+
+    Each page is chunked independently so content from different pages is never mixed.
+    """
+    pages = extract_pages_from_pdf(pdf_path)
+    return _chunk_pages(pages, original_filename, start_chunk_id=start_chunk_id)
+
+
 def extract_and_chunk_documents(
     pdf_records: list[dict],
-    upload_folder: str,
+    upload_folder: str | None = None,
+    pdf_bytes_map: dict[str, bytes] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Extract and chunk a list of uploaded PDF records.
+
+    Uses transient in-memory bytes from `pdf_bytes_map` (keyed by `stored_filename`)
+    when available, falling back to `upload_folder` disk paths for backward compatibility.
 
     Returns:
         (document_summaries, all_chunks)
@@ -342,10 +402,34 @@ def extract_and_chunk_documents(
     next_chunk_id = 1
 
     for record in pdf_records:
-        pdf_path = os.path.join(upload_folder, record["stored_filename"])
+        stored_filename = record["stored_filename"]
         original_filename = record["original_filename"]
+        pdf_bytes = pdf_bytes_map.get(stored_filename) if pdf_bytes_map else None
 
-        if not os.path.isfile(pdf_path):
+        try:
+            if pdf_bytes is not None:
+                summary, doc_chunks = process_pdf_bytes_into_chunks(
+                    pdf_bytes=pdf_bytes,
+                    original_filename=original_filename,
+                    start_chunk_id=next_chunk_id,
+                )
+            else:
+                if not upload_folder:
+                    raise FileNotFoundError("Missing upload folder")
+                pdf_path = os.path.join(upload_folder, stored_filename)
+                if not os.path.isfile(pdf_path):
+                    raise FileNotFoundError(pdf_path)
+                summary, doc_chunks = process_pdf_into_chunks(
+                    pdf_path=pdf_path,
+                    original_filename=original_filename,
+                    start_chunk_id=next_chunk_id,
+                )
+            for chunk in doc_chunks:
+                chunk["stored_filename"] = stored_filename
+            document_summaries.append(summary)
+            all_chunks.extend(doc_chunks)
+            next_chunk_id += len(doc_chunks)
+        except FileNotFoundError:
             document_summaries.append(
                 {
                     "original_filename": original_filename,
@@ -355,19 +439,6 @@ def extract_and_chunk_documents(
                     "warning": "Stored PDF file could not be found on disk.",
                 }
             )
-            continue
-
-        try:
-            summary, doc_chunks = process_pdf_into_chunks(
-                pdf_path=pdf_path,
-                original_filename=original_filename,
-                start_chunk_id=next_chunk_id,
-            )
-            for chunk in doc_chunks:
-                chunk["stored_filename"] = record["stored_filename"]
-            document_summaries.append(summary)
-            all_chunks.extend(doc_chunks)
-            next_chunk_id += len(doc_chunks)
         except Exception:
             document_summaries.append(
                 {

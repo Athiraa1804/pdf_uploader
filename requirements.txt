@@ -3,3 +3,4 @@ python-dotenv
 pymupdf
 scikit-learn
 groq
+psycopg[binary]

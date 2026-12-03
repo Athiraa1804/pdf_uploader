@@ -3,26 +3,125 @@ import json
 import os
 import sqlite3
 
+REQUIRED_TABLES = ("chats", "documents", "chunks", "messages")
+
 
 def _utc_now_iso() -> str:
     """Return an ISO-8601 UTC timestamp string."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
-def get_db_connection(db_path: str) -> sqlite3.Connection:
-    """Open a SQLite connection with row access by column name and foreign keys enabled."""
-    db_dir = os.path.dirname(os.path.abspath(db_path))
+def _is_postgres_dsn(db_target: str | None) -> bool:
+    """Return True when db_target is a PostgreSQL connection URI."""
+    if not isinstance(db_target, str):
+        return False
+    normalized = db_target.strip().lower()
+    return normalized.startswith(("postgresql://", "postgres://"))
+
+
+def _adapt_sql(sql: str, is_pg: bool) -> str:
+    """Convert SQLite '?' parameter placeholders to PostgreSQL '%s' placeholders."""
+    if not is_pg:
+        return sql
+    return sql.replace("?", "%s")
+
+
+def _connect(db_target: str):
+    """Open a short-lived SQLite or Psycopg 3 PostgreSQL connection."""
+    if _is_postgres_dsn(db_target):
+        try:
+            import psycopg
+            from psycopg.rows import dict_row
+        except ImportError as exc:
+            raise RuntimeError(
+                "psycopg[binary] is required when DATABASE_URL configures PostgreSQL."
+            ) from exc
+
+        return psycopg.connect(
+            db_target.strip(),
+            row_factory=dict_row,
+            prepare_threshold=None,
+            connect_timeout=10,
+        )
+
+    db_dir = os.path.dirname(os.path.abspath(db_target))
     os.makedirs(db_dir, exist_ok=True)
 
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_target)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
 
+def _insert_returning_id(conn, sql: str, params: tuple, is_pg: bool) -> int:
+    """Execute an INSERT statement and return the generated integer primary key."""
+    if is_pg:
+        pg_sql = _adapt_sql(sql, is_pg=True).rstrip().rstrip(";") + " RETURNING id"
+        row = conn.execute(pg_sql, params).fetchone()
+        if row is None or "id" not in row:
+            raise RuntimeError("PostgreSQL INSERT ... RETURNING id returned no row.")
+        return int(row["id"])
+
+    cur = conn.execute(sql, params)
+    return int(cur.lastrowid)
+
+
+def get_db_connection(db_path: str):
+    """Open a database connection (SQLite or PostgreSQL) with dict-compatible rows."""
+    return _connect(db_path)
+
+
+def verify_postgres_ready(db_target: str) -> None:
+    """Verify PostgreSQL connectivity and that all required tables exist.
+
+    Does not create tables automatically; production schemas are managed via
+    migrations/001_initial_postgres.sql.
+    """
+    if not _is_postgres_dsn(db_target):
+        raise ValueError("verify_postgres_ready requires a valid PostgreSQL DSN.")
+
+    try:
+        conn = _connect(db_target)
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        raise RuntimeError(
+            f"Could not connect to PostgreSQL database: {exc}"
+        ) from exc
+
+    try:
+        conn.execute("SELECT 1").fetchone()
+        row = conn.execute(
+            """
+            SELECT
+                to_regclass('chats') AS chats,
+                to_regclass('documents') AS documents,
+                to_regclass('chunks') AS chunks,
+                to_regclass('messages') AS messages
+            """
+        ).fetchone()
+    except Exception as exc:
+        raise RuntimeError(
+            f"PostgreSQL readiness verification failed: {exc}"
+        ) from exc
+    finally:
+        conn.close()
+
+    missing = [tbl for tbl in REQUIRED_TABLES if not row or row.get(tbl) is None]
+    if missing:
+        raise RuntimeError(
+            "PostgreSQL schema is incomplete (missing tables: "
+            f"{', '.join(missing)}). Run migrations/001_initial_postgres.sql before starting."
+        )
+
+
 def init_db(db_path: str) -> None:
-    """Create the SQLite database file and all four Phase 6 tables if missing."""
-    conn = get_db_connection(db_path)
+    """Initialize SQLite schema locally, or verify PostgreSQL readiness without running DDL."""
+    if _is_postgres_dsn(db_path):
+        verify_postgres_ready(db_path)
+        return
+
+    conn = _connect(db_path)
     try:
         with conn:
             conn.executescript(
@@ -108,15 +207,17 @@ def create_chat_with_documents_and_chunks(
 
     now = _utc_now_iso()
     chat_title = (title or "").strip() or _build_chat_title(uploaded_files)
+    is_pg = _is_postgres_dsn(db_path)
 
-    conn = get_db_connection(db_path)
+    conn = _connect(db_path)
     try:
         with conn:
-            chat_cur = conn.execute(
+            chat_id = _insert_returning_id(
+                conn,
                 "INSERT INTO chats (title, created_at) VALUES (?, ?)",
                 (chat_title, now),
+                is_pg=is_pg,
             )
-            chat_id = int(chat_cur.lastrowid)
 
             # Insert documents and map stored_filename -> database document_id
             doc_id_by_stored_name: dict[str, int] = {}
@@ -125,7 +226,8 @@ def create_chat_with_documents_and_chunks(
                 if stored_name in doc_id_by_stored_name:
                     raise ValueError(f"Duplicate document in upload batch: {stored_name}")
 
-                doc_cur = conn.execute(
+                document_id = _insert_returning_id(
+                    conn,
                     """
                     INSERT INTO documents (
                         chat_id, original_filename, stored_filename,
@@ -140,10 +242,19 @@ def create_chat_with_documents_and_chunks(
                         float(doc.get("size_kb") or 0.0),
                         now,
                     ),
+                    is_pg=is_pg,
                 )
-                doc_id_by_stored_name[stored_name] = int(doc_cur.lastrowid)
+                doc_id_by_stored_name[stored_name] = document_id
 
             # Insert chunks linked to both their document_id and chat_id
+            chunk_insert_sql = _adapt_sql(
+                """
+                INSERT INTO chunks (
+                    document_id, chat_id, page_number, chunk_index, text
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                is_pg=is_pg,
+            )
             per_doc_counter: dict[int, int] = {}
             for chunk in chunks:
                 stored_name = chunk.get("stored_filename")
@@ -157,11 +268,7 @@ def create_chat_with_documents_and_chunks(
                 per_doc_counter[document_id] = chunk_index
 
                 conn.execute(
-                    """
-                    INSERT INTO chunks (
-                        document_id, chat_id, page_number, chunk_index, text
-                    ) VALUES (?, ?, ?, ?, ?)
-                    """,
+                    chunk_insert_sql,
                     (
                         document_id,
                         chat_id,
@@ -178,7 +285,7 @@ def create_chat_with_documents_and_chunks(
 
 def list_chats(db_path: str) -> list[dict]:
     """Return all saved chats ordered newest-first with document and message counts."""
-    conn = get_db_connection(db_path)
+    conn = _connect(db_path)
     try:
         rows = conn.execute(
             """
@@ -202,10 +309,11 @@ def get_chat(db_path: str, chat_id: int) -> dict | None:
     if not isinstance(chat_id, int) or chat_id <= 0:
         return None
 
-    conn = get_db_connection(db_path)
+    is_pg = _is_postgres_dsn(db_path)
+    conn = _connect(db_path)
     try:
         row = conn.execute(
-            "SELECT id, title, created_at FROM chats WHERE id = ?",
+            _adapt_sql("SELECT id, title, created_at FROM chats WHERE id = ?", is_pg=is_pg),
             (chat_id,),
         ).fetchone()
         return dict(row) if row else None
@@ -218,15 +326,19 @@ def get_documents_for_chat(db_path: str, chat_id: int) -> list[dict]:
     if not isinstance(chat_id, int) or chat_id <= 0:
         return []
 
-    conn = get_db_connection(db_path)
+    is_pg = _is_postgres_dsn(db_path)
+    conn = _connect(db_path)
     try:
         rows = conn.execute(
-            """
-            SELECT id, chat_id, original_filename, stored_filename, page_count, size_kb, uploaded_at
-            FROM documents
-            WHERE chat_id = ?
-            ORDER BY id ASC
-            """,
+            _adapt_sql(
+                """
+                SELECT id, chat_id, original_filename, stored_filename, page_count, size_kb, uploaded_at
+                FROM documents
+                WHERE chat_id = ?
+                ORDER BY id ASC
+                """,
+                is_pg=is_pg,
+            ),
             (chat_id,),
         ).fetchall()
         return [dict(row) for row in rows]
@@ -237,28 +349,32 @@ def get_documents_for_chat(db_path: str, chat_id: int) -> list[dict]:
 def get_chunks_for_chat(db_path: str, chat_id: int) -> list[dict]:
     """Return all chunks belonging strictly to chat_id in Phase 5 pipeline format.
 
-    Each returned chunk preserves the SQLite primary key (chunks.id) as chunk_id
+    Each returned chunk preserves the database primary key (chunks.id) as chunk_id
     alongside the document's original_filename and page_number.
     """
     if not isinstance(chat_id, int) or chat_id <= 0:
         return []
 
-    conn = get_db_connection(db_path)
+    is_pg = _is_postgres_dsn(db_path)
+    conn = _connect(db_path)
     try:
         rows = conn.execute(
-            """
-            SELECT
-                ch.id AS chunk_id,
-                ch.text,
-                d.original_filename AS filename,
-                ch.page_number,
-                d.id AS document_id,
-                ch.chunk_index
-            FROM chunks ch
-            INNER JOIN documents d ON ch.document_id = d.id
-            WHERE ch.chat_id = ? AND d.chat_id = ?
-            ORDER BY ch.id ASC
-            """,
+            _adapt_sql(
+                """
+                SELECT
+                    ch.id AS chunk_id,
+                    ch.text,
+                    d.original_filename AS filename,
+                    ch.page_number,
+                    d.id AS document_id,
+                    ch.chunk_index
+                FROM chunks ch
+                INNER JOIN documents d ON ch.document_id = d.id
+                WHERE ch.chat_id = ? AND d.chat_id = ?
+                ORDER BY ch.id ASC
+                """,
+                is_pg=is_pg,
+            ),
             (chat_id, chat_id),
         ).fetchall()
         return [dict(row) for row in rows]
@@ -279,21 +395,42 @@ def save_message(
     if role not in ("user", "assistant"):
         raise ValueError(f"Invalid message role: {role}")
 
-    chat = get_chat(db_path, chat_id)
-    if chat is None:
+    if not isinstance(chat_id, int) or chat_id <= 0:
         raise ValueError(f"Chat {chat_id} does not exist.")
 
-    sufficient_int: int | None = None
-    if sufficient_evidence is not None:
-        sufficient_int = 1 if sufficient_evidence else 0
+    is_pg = _is_postgres_dsn(db_path)
+    if is_pg:
+        sufficient_val: bool | int | None = (
+            bool(sufficient_evidence) if sufficient_evidence is not None else None
+        )
+        if citations:
+            from psycopg.types.json import Jsonb
 
-    citations_json = json.dumps(citations) if citations else None
+            citations_val = Jsonb(citations)
+        else:
+            citations_val = None
+    else:
+        sufficient_val = (
+            (1 if sufficient_evidence else 0)
+            if sufficient_evidence is not None
+            else None
+        )
+        citations_val = json.dumps(citations) if citations else None
+
     now = _utc_now_iso()
 
-    conn = get_db_connection(db_path)
+    conn = _connect(db_path)
     try:
         with conn:
-            cur = conn.execute(
+            chat_row = conn.execute(
+                _adapt_sql("SELECT id FROM chats WHERE id = ?", is_pg=is_pg),
+                (chat_id,),
+            ).fetchone()
+            if chat_row is None:
+                raise ValueError(f"Chat {chat_id} does not exist.")
+
+            return _insert_returning_id(
+                conn,
                 """
                 INSERT INTO messages (
                     chat_id, role, content, sufficient_evidence,
@@ -304,13 +441,13 @@ def save_message(
                     chat_id,
                     role,
                     content,
-                    sufficient_int,
+                    sufficient_val,
                     model_name,
-                    citations_json,
+                    citations_val,
                     now,
                 ),
+                is_pg=is_pg,
             )
-            return int(cur.lastrowid)
     finally:
         conn.close()
 
@@ -320,16 +457,20 @@ def get_messages_for_chat(db_path: str, chat_id: int) -> list[dict]:
     if not isinstance(chat_id, int) or chat_id <= 0:
         return []
 
-    conn = get_db_connection(db_path)
+    is_pg = _is_postgres_dsn(db_path)
+    conn = _connect(db_path)
     try:
         rows = conn.execute(
-            """
-            SELECT id, chat_id, role, content, sufficient_evidence,
-                   model_name, citations_json, created_at
-            FROM messages
-            WHERE chat_id = ?
-            ORDER BY id ASC
-            """,
+            _adapt_sql(
+                """
+                SELECT id, chat_id, role, content, sufficient_evidence,
+                       model_name, citations_json, created_at
+                FROM messages
+                WHERE chat_id = ?
+                ORDER BY id ASC
+                """,
+                is_pg=is_pg,
+            ),
             (chat_id,),
         ).fetchall()
 
@@ -339,7 +480,9 @@ def get_messages_for_chat(db_path: str, chat_id: int) -> list[dict]:
             if item["sufficient_evidence"] is not None:
                 item["sufficient_evidence"] = bool(item["sufficient_evidence"])
             raw_citations = item.pop("citations_json", None)
-            if raw_citations:
+            if isinstance(raw_citations, list):
+                item["citations"] = raw_citations
+            elif isinstance(raw_citations, str) and raw_citations:
                 try:
                     parsed = json.loads(raw_citations)
                     item["citations"] = parsed if isinstance(parsed, list) else []

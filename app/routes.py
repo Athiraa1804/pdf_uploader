@@ -13,7 +13,7 @@ from app.llm_service import GroqLLMService
 from app.pdf_processor import (
     extract_and_chunk_documents,
     remove_uploaded_files,
-    save_validated_pdfs,
+    save_validated_pdfs_with_bytes,
 )
 from app.retriever import (
     DEFAULT_DIVERSITY_SCORE_RATIO,
@@ -65,6 +65,11 @@ def _build_chunk_previews(chunks: list[dict]) -> list[dict]:
     return previews
 
 
+def _get_db_target() -> str:
+    """Return the resolved database target (PostgreSQL DSN or SQLite file path)."""
+    return current_app.config.get("DATABASE_TARGET") or current_app.config["DATABASE_PATH"]
+
+
 def _get_validated_chat(db_path: str, raw_chat_id) -> dict | None:
     """Parse and validate a chat ID against SQLite; never trusts unvalidated IDs."""
     try:
@@ -76,7 +81,7 @@ def _get_validated_chat(db_path: str, raw_chat_id) -> dict | None:
 
 def _render_page(active_chat: dict | None = None, **kwargs):
     """Render index.html with persisted chat history and strictly scoped chat data."""
-    db_path = current_app.config["DATABASE_PATH"]
+    db_path = _get_db_target()
     chats = list_chats(db_path)
 
     chat_documents: list[dict] = []
@@ -109,7 +114,7 @@ def _render_page(active_chat: dict | None = None, **kwargs):
 @main_bp.route("/", methods=["GET"])
 def home():
     """Render the main Q&A page, restoring the active chat only if valid in SQLite."""
-    db_path = current_app.config["DATABASE_PATH"]
+    db_path = _get_db_target()
     active_chat = None
 
     raw_session_id = session.get("active_chat_id")
@@ -131,7 +136,7 @@ def new_chat():
 @main_bp.route("/chats/<int:chat_id>", methods=["GET"])
 def open_chat(chat_id: int):
     """Validate chat_id and load that chat's documents and message history."""
-    db_path = current_app.config["DATABASE_PATH"]
+    db_path = _get_db_target()
     active_chat = _get_validated_chat(db_path, chat_id)
 
     if active_chat is None:
@@ -150,18 +155,23 @@ def open_chat(chat_id: int):
 def upload_pdfs():
     """Validate/save 2-3 PDFs, extract chunks, and persist a new chat transactionally."""
     upload_folder = current_app.config["UPLOAD_FOLDER"]
-    db_path = current_app.config["DATABASE_PATH"]
+    db_path = _get_db_target()
     files = request.files.getlist("pdfs")
 
-    uploaded_files, errors = save_validated_pdfs(files, upload_folder)
+    uploaded_files, pdf_bytes_by_name, errors = save_validated_pdfs_with_bytes(
+        files, upload_folder
+    )
     if errors:
         raw_session_id = session.get("active_chat_id")
         active_chat = _get_validated_chat(db_path, raw_session_id)
         return _render_page(active_chat=active_chat, errors=errors), 400
 
     extraction_summaries, all_chunks = extract_and_chunk_documents(
-        uploaded_files, upload_folder
+        uploaded_files,
+        upload_folder=upload_folder,
+        pdf_bytes_map=pdf_bytes_by_name,
     )
+    pdf_bytes_by_name.clear()
 
     try:
         new_chat_id = create_chat_with_documents_and_chunks(
@@ -202,7 +212,7 @@ def upload_pdfs():
 @main_bp.route("/ask", methods=["POST"])
 def ask_question():
     """Retrieve SQLite chunks strictly for the validated chat, run Phase 5 checks, and save history."""
-    db_path = current_app.config["DATABASE_PATH"]
+    db_path = _get_db_target()
     raw_chat_id = request.form.get("chat_id") or session.get("active_chat_id")
     question = request.form.get("question", "")
 
