@@ -89,7 +89,9 @@
                 {% if active_chat %}
                 <div class="topbar-right">
                     <span class="workspace-doc-count">{{ chat_documents|length }} PDFs indexed</span>
-                    <a href="/" class="topbar-new-link">Upload New PDFs</a>
+                    <form action="/chats/new" method="post" class="topbar-new-form">
+                        <button type="submit" id="topbar-new-upload-btn" class="topbar-new-link">Upload New PDFs</button>
+                    </form>
                 </div>
                 {% endif %}
             </header>
