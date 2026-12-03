@@ -19,11 +19,14 @@ def create_app(test_config: dict | None = None) -> Flask:
         "SECRET_KEY", "dev-local-secret-key-change-in-production"
     )
 
-    # Dedicated folder for storing validated uploaded PDFs
+    # Dedicated folder for storing validated uploaded PDFs (configurable for mounted disks)
+    configured_upload_folder = (os.getenv("UPLOAD_FOLDER") or "").strip()
+    default_upload_folder = os.path.join(app.root_path, "..", "uploads")
     app.config["UPLOAD_FOLDER"] = os.path.abspath(
-        os.path.join(app.root_path, "..", "uploads")
+        os.path.expanduser(configured_upload_folder)
+        if configured_upload_folder
+        else default_upload_folder
     )
-    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
     # SQLite database stored inside Flask's instance directory (or DATABASE_PATH env var)
     os.makedirs(app.instance_path, exist_ok=True)
@@ -36,6 +39,9 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     if test_config:
         app.config.update(test_config)
+
+    app.config["UPLOAD_FOLDER"] = os.path.abspath(app.config["UPLOAD_FOLDER"])
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
     # Ensure database schema exists on startup
     init_db(app.config["DATABASE_PATH"])
