@@ -2,6 +2,7 @@ import os
 from flask import Flask, render_template
 from dotenv import load_dotenv
 from app.database import init_db, verify_postgres_ready
+from app.storage import DEFAULT_SUPABASE_BUCKET, get_storage_backend
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -28,6 +29,27 @@ def create_app(test_config: dict | None = None) -> Flask:
         else default_upload_folder
     )
 
+    # Storage backend selection precedence:
+    # 1) test_config["STORAGE_BACKEND"] (empty/None defaults to "local")
+    # 2) env STORAGE_BACKEND if non-empty
+    # 3) default "local"
+    env_storage_backend = (os.getenv("STORAGE_BACKEND") or "").strip().lower()
+    if test_config and "STORAGE_BACKEND" in test_config:
+        raw_backend = test_config.get("STORAGE_BACKEND")
+        selected_storage_backend = (
+            raw_backend.strip().lower()
+            if isinstance(raw_backend, str) and raw_backend.strip()
+            else "local"
+        )
+    else:
+        selected_storage_backend = env_storage_backend or "local"
+
+    app.config["STORAGE_BACKEND"] = selected_storage_backend
+    app.config["SUPABASE_URL"] = (os.getenv("SUPABASE_URL") or "").strip() or None
+    app.config["SUPABASE_STORAGE_BUCKET"] = (
+        os.getenv("SUPABASE_STORAGE_BUCKET") or ""
+    ).strip() or DEFAULT_SUPABASE_BUCKET
+
     # Database backend selection precedence:
     # 1) test_config["DATABASE_URL"] (empty/None forces SQLite)
     # 2) test_config["DATABASE_PATH"] (forces SQLite, ignoring env DATABASE_URL)
@@ -53,11 +75,29 @@ def create_app(test_config: dict | None = None) -> Flask:
     # Limit total upload request size to 25 MB
     app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 
+    has_test_secret_key = bool(test_config and "SUPABASE_SECRET_KEY" in test_config)
+    test_secret_key = None
     if test_config:
-        app.config.update(test_config)
+        sanitized_test_config = dict(test_config)
+        test_secret_key = sanitized_test_config.pop("SUPABASE_SECRET_KEY", None)
+        app.config.update(sanitized_test_config)
 
+    app.config["STORAGE_BACKEND"] = selected_storage_backend
     app.config["UPLOAD_FOLDER"] = os.path.abspath(app.config["UPLOAD_FOLDER"])
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+    storage_secret_key = (
+        test_secret_key if has_test_secret_key else os.getenv("SUPABASE_SECRET_KEY")
+    )
+    storage_backend = get_storage_backend(
+        storage_mode=selected_storage_backend,
+        upload_folder=app.config["UPLOAD_FOLDER"],
+        supabase_url=app.config.get("SUPABASE_URL"),
+        secret_key=storage_secret_key,
+        bucket=app.config.get("SUPABASE_STORAGE_BUCKET"),
+    )
+    storage_backend.verify_ready()
+    app.extensions["storage"] = storage_backend
 
     if selected_db_url:
         app.config["DATABASE_URL"] = selected_db_url

@@ -67,6 +67,25 @@ If evidence is insufficient, return:
   "supporting_chunk_ids": []
 }"""
 
+SUMMARY_SYSTEM_PROMPT = """You are a strict document-grounded summarization assistant.
+You must summarize the uploaded PDF documents ONLY using the representative PDF passages supplied in the user message.
+
+CRITICAL RULES:
+1. Summarize ONLY facts explicitly stated in the supplied PDF passages. Do NOT use general knowledge or external assumptions.
+2. NEVER invent numbers, dates, quarters, years, percentages, units, equipment details, or unsupported conclusions.
+3. Cover each represented document separately with a brief, clear summary of its main points, followed by a concise combined synthesis across the represented documents.
+4. Include ONLY the integer chunk_id values of passages you relied upon in "supporting_chunk_ids", covering every summarized section and represented document.
+5. Do NOT claim any information exists in a PDF unless it is present in the supplied passages.
+6. Whenever the passages tie a figure to a specific reporting period (such as "Q3 2026"), preserve that period accurately.
+7. If the supplied passages contain no usable content to summarize, set "sufficient_evidence" to false.
+
+Return ONLY a valid JSON object with this exact structure:
+{
+  "sufficient_evidence": true,
+  "answer": "Document-by-document summary and combined synthesis grounded strictly in the passages.",
+  "supporting_chunk_ids": [1, 2]
+}"""
+
 
 EXCERPT_STOP_WORDS = frozenset(
     {
@@ -292,14 +311,32 @@ class GroqLLMService:
         return self._cached_model_id
 
     @staticmethod
-    def _build_user_prompt(question: str, accepted_chunks: list[dict]) -> str:
+    def _build_user_prompt(
+        question: str,
+        accepted_chunks: list[dict],
+        summary_mode: bool = False,
+    ) -> str:
         """Format only chunk_id and text so the application—not the LLM—owns citations."""
         passage_blocks = []
         for chunk in accepted_chunks:
-            passage_blocks.append(
-                f"[PASSAGE chunk_id={chunk['chunk_id']}]\n{chunk['text']}"
-            )
+            if summary_mode:
+                doc_name = chunk.get("filename", "Document")
+                passage_blocks.append(
+                    f"[PASSAGE chunk_id={chunk['chunk_id']} document={doc_name}]\n{chunk['text']}"
+                )
+            else:
+                passage_blocks.append(
+                    f"[PASSAGE chunk_id={chunk['chunk_id']}]\n{chunk['text']}"
+                )
         joined_passages = "\n\n---\n\n".join(passage_blocks)
+        if summary_mode:
+            return (
+                f"SUMMARIZATION REQUEST:\n{question}\n\n"
+                f"REPRESENTATIVE PDF PASSAGES:\n{joined_passages}\n\n"
+                "Remember: Respond strictly with JSON using only the passages above. "
+                "Summarize each represented document separately, then provide a brief combined "
+                "synthesis, and include supporting chunk_id values from every summarized section."
+            )
         return (
             f"QUESTION:\n{question}\n\n"
             f"RETRIEVED PDF PASSAGES:\n{joined_passages}\n\n"
@@ -448,6 +485,7 @@ class GroqLLMService:
         self,
         question: str,
         accepted_chunks: list[dict],
+        summary_mode: bool = False,
     ) -> dict:
         """Generate a strictly grounded answer from pre-validated PDF chunks."""
         if not accepted_chunks:
@@ -474,6 +512,8 @@ class GroqLLMService:
 
         client = Groq(api_key=api_key, timeout=30.0)
 
+        system_prompt = SUMMARY_SYSTEM_PROMPT if summary_mode else STRICT_SYSTEM_PROMPT
+
         try:
             model_id = self._select_model(client)
             completion = client.chat.completions.create(
@@ -481,10 +521,12 @@ class GroqLLMService:
                 temperature=0.0,
                 response_format={"type": "json_object"},
                 messages=[
-                    {"role": "system", "content": STRICT_SYSTEM_PROMPT},
+                    {"role": "system", "content": system_prompt},
                     {
                         "role": "user",
-                        "content": self._build_user_prompt(question, accepted_chunks),
+                        "content": self._build_user_prompt(
+                            question, accepted_chunks, summary_mode=summary_mode
+                        ),
                     },
                 ],
             )

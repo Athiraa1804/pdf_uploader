@@ -36,6 +36,7 @@
 
     const errorBanner = document.getElementById("error-banner");
     const toastContainer = document.getElementById("toast-container");
+    let isSubmittingAsk = false;
 
     function showToast(message, isError) {
         if (!toastContainer || !message) {
@@ -455,7 +456,7 @@
             questionInput.addEventListener("keydown", function (event) {
                 if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
-                    if (askForm && questionInput.value.trim()) {
+                    if (askForm && !isSubmittingAsk && questionInput.value.trim()) {
                         askForm.requestSubmit();
                     }
                 }
@@ -498,13 +499,20 @@
         }
 
         if (askForm) {
+            askForm.noValidate = true;
+
             askForm.addEventListener("submit", function (event) {
+                if (isSubmittingAsk) {
+                    event.preventDefault();
+                    return;
+                }
                 if (questionInput && !questionInput.value.trim()) {
                     event.preventDefault();
                     showToast("Please enter a question first.", true);
                     questionInput.focus();
                     return;
                 }
+                isSubmittingAsk = true;
                 if (askSubmitBtn) {
                     askSubmitBtn.disabled = true;
                 }
@@ -540,6 +548,7 @@
     }
 
     window.addEventListener("pageshow", function () {
+        isSubmittingAsk = false;
         if (uploadSubmitBtn) {
             uploadSubmitBtn.disabled = false;
         }
@@ -555,7 +564,11 @@
     });
 
     if (errorBanner) {
-        showToast("Please check the highlighted workspace error.", true);
+        const firstErr = errorBanner.querySelector("p");
+        showToast(
+            (firstErr && firstErr.textContent.trim()) || "Please check the highlighted workspace error.",
+            true
+        );
     }
 
     initSidebar();

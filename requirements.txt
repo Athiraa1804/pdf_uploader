@@ -4,3 +4,5 @@ pymupdf
 scikit-learn
 groq
 psycopg[binary]
+httpx
+gunicorn
